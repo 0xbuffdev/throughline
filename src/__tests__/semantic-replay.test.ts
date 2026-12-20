@@ -204,3 +204,34 @@ test("wall intervals retain nanoseconds and compare instants with explicit offse
 	assert.throws(() => compile(make("2026-12-20T11:00:00.000000001Z")), issue("order"));
 	assert.throws(() => compile(make("2027-02-29T11:00:00Z")), issue("order"));
 });
+
+test("storage history keeps authored order, overlaps and unchanged writes without inventing dependencies", () => {
+	const range = { kind: "range" as const, at: address(), start: 1, count: 2 };
+	const items = list(known(4), known(5), known(6), known(7));
+	const trace = compile(artifact(items,
+		step("change", fact("outside", write(known(9), 0)), fact("inside", write(known(5), 1))),
+		step("capture", fact("read", { type: "read", from: { frame: "change", target: { ...range, start: 2 } },
+			value: list(known(6), known(7)) })),
+		step("replace", fact("root", write(items)))));
+	const history = trace.storageOccurrences(range, 0);
+	assert.deepEqual(history.items.map(r => r.target.kind === "event" ? r.target.id : r.frame),
+		["@initial", "inside", "read", "root"]);
+	assert.deepEqual(trace.storageOccurrences(cell("change", 1).target, 0).items.map(r => r.frame),
+		["@initial", "change", "replace"]);
+	assert.deepEqual(trace.eventsFor("x").map(e => e.id), ["outside", "inside", "read", "root"]);
+	assert.deepEqual(trace.dependenciesOf("read"), []);
+	assert.equal(trace.frameCount, 4);
+	assert.equal(trace.eventById("inside").action.type, "write");
+	assert.throws(() => trace.eventsFor("missing"), issue("reference"));
+});
+
+test("storage pages keep their exact total and an empty terminal page", () => {
+	const changes = Array.from({ length: 130 }, (_, i) => step("s" + i, fact("e" + i, write(known(i)))));
+	const trace = compile(artifact(known(null), ...changes));
+	const first = trace.storageOccurrences(cell("@initial").target, 0);
+	assert.equal(first.total, 131);
+	assert.equal(first.next, 128);
+	assert.equal(trace.storageOccurrences(cell("@initial").target, 128).items.length, 3);
+	assert.equal(trace.storageOccurrences(cell("@initial").target, 131).items.length, 0);
+	assert.throws(() => trace.storageOccurrences(cell("@initial").target, 132), issue("reference"));
+});

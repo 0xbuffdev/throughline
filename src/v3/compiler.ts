@@ -2,9 +2,10 @@ import { sha256Text } from "../v2/sha256.js";
 import { encodeJson } from "../v2/validator.js";
 import { declarations, requireId } from "./declarations.js";
 import { decode } from "./decode.js";
+import { storageHistory } from "./history.js";
 import { reject } from "./issue.js";
 import type {
-	Action, Artifact, Cell, FrameId, Id, Link, Occurrence, Operand, QueryCell,
+	Action, Artifact, Cell, CellTarget, FrameId, Id, Link, Occurrence, Operand, QueryCell, RangeTarget,
 } from "./model.js";
 import { invocationTracker, verifyWrite } from "./lifecycle.js";
 import { verifyCheck } from "./numeric.js";
@@ -202,10 +203,24 @@ function replay(artifact: Artifact, canonical: string) {
 		});
 		previous = current;
 	});
+	const { matches, ...history } = storageHistory(artifact, d, frames, charge);
 	d.verifyDigests();
 
 	return Object.freeze({
 		artifact,
+		...history,
+		eventById: fact,
+		frameCount: frames.size,
+		storageOccurrences(target: CellTarget | RangeTarget, offset: number) {
+			const first: Occurrence = { target, frame: "@initial" };
+			const value = selectionAt(frames, first);
+			const rows = matches(target.at, target.kind === "range" ? target : undefined);
+			if (value.status !== "absent") {
+				const at = Object.freeze({ entity: target.at.entity, path: Object.freeze([...target.at.path]) });
+				rows.unshift(Object.freeze({ target: Object.freeze({ ...target, at }), frame: "@initial" }));
+			}
+			return page(rows, offset);
+		},
 		sha256: sha256Text(canonical),
 		valueOf: (at: Occurrence) => resolve(at, ""),
 		locationOf(id: Id, frame: FrameId) {
