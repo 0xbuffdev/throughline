@@ -1,0 +1,165 @@
+import { reject } from "./issue.js";
+import { requireId, type Declarations } from "./declarations.js";
+import type { Address, Artifact, Cell, Id, Path, Pointer, Segment, Write } from "./model.js";
+import type { Snapshot } from "./selection.js";
+import { selectionAt } from "./selection.js";
+
+type Edit = { children: Map<Segment, Edit>; value?: Cell; path: string };
+export type Charge = (count: number, path: string) => void;
+
+// Disjoint writes share a prefix tree. Rebuild a touched container once, even
+// when thousands of siblings change together. Membership changes at its parent.
+export function stage(roots: Map<string, Edit>, write: Write, path: string): void {
+	const { entity } = write.at;
+	const root = roots.get(entity) ?? { children: new Map<Segment, Edit>(), path };
+	roots.set(entity, root);
+	let node: Edit = root;
+	for (const key of write.at.path) {
+		if (node.value) reject("conflict", path);
+		let child: Edit | undefined = node.children.get(key);
+		if (!child) {
+			child = { children: new Map(), path };
+			node.children.set(key, child);
+		}
+		node = child;
+	}
+	if (node.value || node.children.size) reject("conflict", path);
+	node.value = write.value;
+}
+
+function apply(cell: Cell, node: Edit, charge: Charge): Cell {
+	if (node.value) return node.value;
+	if (cell.status !== "known" || !cell.value || typeof cell.value !== "object") reject("reference", node.path);
+	const value = cell.value;
+	let matched = 0;
+	function edit(key: Segment, prior: Cell): Cell {
+		const branch = node.children.get(key);
+		if (!branch) return prior;
+		matched++;
+		return apply(prior, branch, charge);
+	}
+	let result: Cell;
+	if (value.kind === "list") {
+		charge(value.items.length, node.path);
+		const items = Object.freeze(value.items.map((item, i) => edit(i, item)));
+		result = { ...cell, value: Object.freeze({ ...value, items }) };
+	} else if (value.kind === "record") {
+		charge(value.fields.length, node.path);
+		const fields = Object.freeze(value.fields.map(f => Object.freeze({ key: f.key, cell: edit(f.key, f.cell) })));
+		result = { ...cell, value: Object.freeze({ ...value, fields }) };
+	} else if (value.kind === "sparse") {
+		charge(value.entries.length, node.path);
+		const entries = Object.freeze(value.entries.map(e => Object.freeze({ index: e.index, cell: edit(e.index, e.cell) })));
+		result = { ...cell, value: Object.freeze({ ...value, entries }) };
+	} else reject("reference", node.path);
+	if (matched !== node.children.size) reject("reference", node.path);
+	return Object.freeze(result);
+}
+
+export type Boundary = Snapshot & {
+	readonly owners: ReadonlyMap<Id, Address>;
+	readonly relations: ReadonlySet<Id>;
+};
+
+function ownersOf(
+	frame: Snapshot, d: Declarations, retired: Set<Id>, path: string, charge: Charge,
+): Map<Id, Address> {
+	const owners = new Map<Id, Address>();
+	const pointers: Pointer[] = [];
+	function visit(cell: Cell, entity: string, keys: Path) {
+		charge(1, path);
+		if (keys.length > 32) reject("limit", path);
+		if (cell.status !== "known") return;
+		if (cell.identity) {
+			requireId(d.identities, cell.identity, path);
+			if (owners.has(cell.identity) || retired.has(cell.identity)) reject("identity", path);
+			owners.set(cell.identity, Object.freeze({ entity, path: Object.freeze(keys) }));
+		}
+		const v = cell.value;
+		if (v === null || typeof v !== "object") return;
+		if (v.kind === "reference") pointers.push(v);
+		if (v.kind === "record") for (const f of v.fields) visit(f.cell, entity, [...keys, f.key]);
+		if (v.kind === "list") v.items.forEach((item, i) => visit(item, entity, [...keys, i]));
+		if (v.kind === "sparse") for (const e of v.entries) visit(e.cell, entity, [...keys, e.index]);
+	}
+	for (const [entity, cell] of frame.cells) if (cell) visit(cell, entity, []);
+	const checked = new Set<Id>();
+	for (const id of owners.keys()) {
+		const chain = new Set<Id>();
+		let current: Id | undefined = id;
+		while (current && !checked.has(current)) {
+			if (!owners.has(current) || chain.has(current)) reject("identity", path);
+			chain.add(current);
+			current = d.identities.get(current)?.scope;
+		}
+		for (const member of chain) checked.add(member);
+	}
+	const one = new Map([["commit", frame]]);
+	for (const ref of pointers) {
+		const address = owners.get(ref.identity);
+		if (!address) reject("identity", path);
+		const at = { entity: address.entity, path: [...address.path, ...ref.path] };
+		if (ref.port) {
+			const port = d.ports.get(at.entity)?.get(ref.port);
+			if (!port || port.path.length !== at.path.length || port.path.some((k, i) => k !== at.path[i]))
+				reject("identity", path);
+		}
+		if (selectionAt(one, { frame: "commit", target: { kind: "cell", at } }, path).status === "absent")
+			reject("identity", path);
+	}
+	return owners;
+}
+
+/** Storage survives deactivation. Only the private replay loop can publish a boundary. */
+export function stateBuilder(a: Artifact, d: Declarations, charge: Charge) {
+	const stored = new Map<Id, Cell>();
+	a.initialState.forEach((seed, i) => {
+		const path = "/initialState/" + i + "/entity";
+		requireId(d.entities, seed.entity, path);
+		if (stored.has(seed.entity)) reject("duplicate", path);
+		stored.set(seed.entity, seed.value);
+	});
+	if (stored.size !== d.entities.size) reject("reference", "/initialState");
+	const live = new Set(a.entities.filter(e => e.initiallyPresent !== false).map(e => e.id));
+	const edges = new Set(a.relations.filter(r => r.initiallyPresent !== false).map(r => r.id));
+	const retired = new Set<Id>();
+	let previous: Boundary | undefined;
+
+	return function commit(index: number): Boundary {
+		const path = index ? "/steps/" + (index - 1) : "/initialState";
+		const writes = new Map<Id, Write>();
+		const roots = new Map<Id, Edit>();
+		const changed = new Set<string>();
+		if (index) a.steps[index - 1].events.forEach(({ id, action }, j) => {
+			const at = path + "/events/" + j + "/action";
+			if (action.type === "write") {
+				requireId(d.entities, action.at.entity, at + "/at/entity");
+				stage(roots, action, at + "/at");
+				writes.set(id, action);
+			} else if (action.type === "topology") {
+				const { target, targetId } = action;
+				if (!(target === "entity" ? d.entities : d.relations).has(targetId))
+					reject("reference", at + "/targetId");
+				const key = target + "/" + targetId;
+				if (changed.has(key)) reject("conflict", at);
+				changed.add(key);
+				const set = target === "entity" ? live : edges;
+				if (action.present) set.add(targetId);
+				else set.delete(targetId);
+			}
+		});
+		for (const [id, node] of roots) stored.set(id, apply(stored.get(id)!, node, charge));
+		charge(d.entities.size + edges.size + writes.size + 1, path);
+		for (const edge of edges) {
+			const relation = d.relations.get(edge)!;
+			if (!live.has(relation.from.entity) || !live.has(relation.to.entity)) reject("reference", path);
+		}
+		const cells = new Map<Id, Cell | undefined>();
+		for (const id of d.entities.keys()) cells.set(id, live.has(id) ? stored.get(id) : undefined);
+		const snapshot = { index, cells, writes, relations: new Set(edges) };
+		const owners = ownersOf(snapshot, d, retired, path, charge);
+		if (previous) for (const id of previous.owners.keys()) if (!owners.has(id)) retired.add(id);
+		previous = { ...snapshot, owners };
+		return previous;
+	};
+}

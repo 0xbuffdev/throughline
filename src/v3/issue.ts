@@ -12,7 +12,7 @@ export class SemanticError extends Error {
 }
 
 export function reject(
-	code: "reference" | "occurrence" | "numeric" | "duplicate" | "shape" | "unsafe" | "limit",
+	code: "reference" | "occurrence" | "numeric" | "duplicate" | "shape" | "unsafe" | "limit" | "version" | "syntax" | "group" | "cycle" | "order" | "conflict" | "identity" | "hash" | "unsupported",
 	pointer: string,
 	at?: Occurrence,
 ): never {
