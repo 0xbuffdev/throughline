@@ -158,3 +158,49 @@ test("calls require a fresh live owner and return retires it", () => {
 	assert.throws(() => compile({ ...input, steps: [input.steps[0], step("drop", fact("bad", write(known(null))))] }),
 		issue("identity"));
 });
+
+test("dormant storage requires declared identities and resolves pointers on activation", () => {
+	const input = artifact(known({ kind: "reference", identity: "target", path: [] }));
+	const dormant = { ...input, entities: [{ ...input.entities[0], initiallyPresent: false }] };
+	assert.throws(() => compile(dormant), issue("reference", "/initialState/0/value/value/identity"));
+	const declared = { ...dormant, identities: [identity("target")] };
+	assert.equal(compile(declared).valueOf(cell("@initial")).status, "absent");
+	const enable = fact("on", { type: "topology", target: "entity", targetId: "x", present: true });
+	assert.throws(() => compile({ ...declared, end: "complete", steps: [step("start", enable)] }), issue("identity"));
+});
+
+test("charge repeated dense range expansion even when the source snapshot is shared", () => {
+	const base = list(...Array.from({ length: 10000 }, () => known(null)));
+	const from = { frame: "@initial", target: { kind: "range", at: address(), start: 0, count: 10000 } };
+	const repeated = Array.from({ length: 810 }, (_, i) => fact("e" + i, {
+		type: "evaluate", operator: "inspect", inputs: [{ pin: "window", from }],
+		output: { pin: "ok", value: known(true) }, outcome: "ok",
+	}));
+	assert.throws(() => compile(artifact(base, step("repeat", ...repeated))), issue("limit"));
+});
+
+test("a message preserves phase and links, with no dependency inferred from step order", () => {
+	const message = (phase: string) => ({ type: "message", phase, relationId: "edge", messageId: "m" });
+	const sent = fact("sent", message("sent"));
+	const ack = { ...fact("ack", message("acknowledged")), links: [{ kind: "cause", event: "sent" }] };
+	const base = artifact(known(4), step("send", sent), step("other", fact("other", write(known(4)))), step("reply", ack));
+	const model = { ...base, relations: [{ id: "edge", origin: "author", from: address(), to: address() }] };
+	const trace = compile(model);
+	assert.deepEqual(trace.dependenciesOf("other"), []);
+	assert.deepEqual(trace.links("ack", "up", 0).items.map(l => l.kind), ["cause"]);
+	assert.deepEqual(trace.dependenciesOf("ack").map(e => e.id), ["sent"]);
+	assert.throws(() => compile({ ...model, steps: [step("bad", sent, ack)] }), issue("order"));
+	const remove = fact("drop", { type: "topology", target: "relation", targetId: "edge", present: false });
+	assert.throws(() => compile({ ...model, steps: [step("bad", sent, remove)] }), issue("occurrence"));
+});
+
+test("wall intervals retain nanoseconds and compare instants with explicit offsets", () => {
+	const start = "2026-12-20T12:00:00.000000002+01:00";
+	const make = (end: string) => artifact(known(null), {
+		...step("observe", fact("value", { type: "observation", at: address(), value: known(5) })),
+		time: { kind: "wall", iso8601: start, clock: "sensor", end },
+	});
+	compile(make("2026-12-20T11:00:00.000000002Z"));
+	assert.throws(() => compile(make("2026-12-20T11:00:00.000000001Z")), issue("order"));
+	assert.throws(() => compile(make("2027-02-29T11:00:00Z")), issue("order"));
+});

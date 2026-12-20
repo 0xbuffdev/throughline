@@ -52,6 +52,7 @@ export function artifactShape(input: unknown): Artifact {
 	if (!object(input)) reject("shape", "");
 	if (input.schemaVersion !== 3) reject("version", "/schemaVersion");
 	let events = 0, spans = 0, sourceLength = 0;
+	const references: [string, string][] = [];
 	function visit(rule: string, value: unknown, path: string): void {
 		if (rule === "Content" && (value === null || ["boolean", "number", "string"].includes(typeof value))) return;
 		if (rule === "FrameId" && value === "@initial") return;
@@ -111,8 +112,15 @@ export function artifactShape(input: unknown): Artifact {
 		if (rule === "Span" && ++spans > 10000) reject("limit", path);
 		if (rule === "Source" && (sourceLength += (value.text as string).length) > 262144) reject("limit", path);
 		if (rule === "RangeTarget" && value.count === 0) reject("reference", path + "/count");
+		if ((rule === "Known" || rule === "Pointer") && typeof value.identity === "string")
+			references.push([value.identity, path + "/identity"]);
 		checkContainer(rule, value, path);
 	}
 	visit("Artifact", input, "");
-	return input as unknown as Artifact;
+	const artifact = input as unknown as Artifact;
+	// Dormant cells and event-only evidence still require declared IDs.
+	// Liveness and uniqueness are checked separately at each commit.
+	const ids = new Set(artifact.identities?.map(identity => identity.id));
+	for (const [id, path] of references) if (!ids.has(id)) reject("reference", path);
+	return artifact;
 }

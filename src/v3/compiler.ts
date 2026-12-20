@@ -10,7 +10,7 @@ import { invocationTracker, verifyWrite } from "./lifecycle.js";
 import { verifyCheck } from "./numeric.js";
 import { selectionAt } from "./selection.js";
 import { artifactShape } from "./shape.js";
-import { stateBuilder, type Boundary } from "./state.js";
+import { stateBuilder, type Boundary, type Charge } from "./state.js";
 
 function operands(action: Action): readonly Operand[] {
 	if ("inputs" in action) return action.inputs;
@@ -53,15 +53,15 @@ function replay(artifact: Artifact, canonical: string) {
 	const fact = (id: Id) => requireId(d.facts, id, "/event").fact;
 	const boundary = (frame: FrameId) => requireId(frames, frame, "/frame");
 
-	function resolve(at: Occurrence, path: string): QueryCell {
+	function resolve(at: Occurrence, path: string, meter?: Charge): QueryCell {
 		const { frame, target, producer } = at;
 		const snapshot = requireId(frames, frame, path + "/frame");
 		if (target.kind === "event" || target.kind === "pin") {
-			const id = target.kind === "event" ? target.id : target.event;
+			const id = target.kind === "pin" ? target.event : target.id;
 			const event = requireId(d.facts, id, path + "/target");
 			if (event.frame !== frame || (producer !== undefined && producer !== id))
 				reject("occurrence", path, at);
-			const value = target.kind === "event" ? recorded(event.fact.action) : pins.get(id)?.get(target.pin);
+			const value = target.kind === "pin" ? pins.get(id)?.get(target.pin) : recorded(event.fact.action);
 			if (!value) reject("reference", path + "/target", at);
 			return value;
 		}
@@ -72,15 +72,15 @@ function replay(artifact: Artifact, canonical: string) {
 				if (producer !== undefined) reject("occurrence", path + "/producer", at);
 				return Object.freeze({ status: "absent" });
 			}
-			return selectionAt(frames, { ...at, target: { kind: "cell", at: address } }, path);
+			return selectionAt(frames, { ...at, target: { kind: "cell", at: address } }, path, meter);
 		}
 		if (target.kind === "port") {
 			const ports = requireId(d.ports, target.entity, path + "/target/entity");
 			const port = requireId(ports, target.port, path + "/target/port");
 			const address = { entity: target.entity, path: port.path };
-			return selectionAt(frames, { ...at, target: { kind: "cell", at: address } }, path);
+			return selectionAt(frames, { ...at, target: { kind: "cell", at: address } }, path, meter);
 		}
-		return selectionAt(frames, at, path);
+		return selectionAt(frames, at, path, meter);
 	}
 
 	const checkCalls = invocationTracker(d);
@@ -95,6 +95,7 @@ function replay(artifact: Artifact, canonical: string) {
 			const path = base + "/action";
 			const inputs = operands(action);
 			const values = new Map<Id, Cell>();
+			charge(1 + inputs.length + Number("output" in action), path);
 			pins.set(id, values);
 			const seen = new Set<string>();
 			function link(kind: Link["kind"], source: Id, pointer: string, implicit: boolean) {
@@ -108,6 +109,7 @@ function replay(artifact: Artifact, canonical: string) {
 				}
 				seen.add(key);
 				if (++edges > 40000) reject("limit", pointer);
+				charge(2, pointer);
 				const incoming = up.get(id) ?? [];
 				const outgoing = down.get(source) ?? [];
 				incoming.push(Object.freeze({ kind, event: source }));
@@ -119,7 +121,7 @@ function replay(artifact: Artifact, canonical: string) {
 			function capture(at: Occurrence, pointer: string): Cell {
 				const index = requireId(d.frames, at.frame, pointer + "/frame");
 				if (index >= current.index) reject("occurrence", pointer + "/frame", at);
-				const value = resolve(at, pointer);
+				const value = resolve(at, pointer, charge);
 				if (value.status === "absent") reject("occurrence", pointer, at);
 				const t = at.target;
 				const source = t.kind === "pin" ? t.event : t.kind === "event" ? t.id : at.producer;
@@ -167,7 +169,7 @@ function replay(artifact: Artifact, canonical: string) {
 				case "write": {
 					const target = { kind: "cell" as const, at: action.at };
 					const frame = i === 0 ? "@initial" : artifact.steps[i - 1].id;
-					const before = selectionAt(frames, { frame, target }, path);
+					const before = selectionAt(frames, { frame, target }, path, charge);
 					verifyWrite(action, path, before, previous, current, capture);
 					break;
 				}
@@ -186,7 +188,7 @@ function replay(artifact: Artifact, canonical: string) {
 					if (dest.kind === "entity") {
 						if (!current.cells.get(dest.id)) reject("reference", path + "/to");
 					} else if (!["cell", "port", "identity"].includes(dest.kind) ||
-						resolve({ frame: step.id, target: dest }, path + "/to").status === "absent")
+						resolve({ frame: step.id, target: dest }, path + "/to", charge).status === "absent")
 						reject("reference", path + "/to");
 					break;
 				}

@@ -1,5 +1,6 @@
 import { encodeJson } from "../v2/validator.js";
 import { reject } from "./issue.js";
+import type { Charge } from "./state.js";
 import { coefficient } from "./numeric.js";
 import type {
 	Address, Cell, Content, FrameId, Id, Occurrence, Path, QueryCell, RangeTarget,
@@ -28,15 +29,23 @@ function lowerBound(entries: readonly SparseEntry[], index: number): number {
 	return lo;
 }
 
-function child(cell: Cell, path: Path): QueryCell {
+const fieldIndex = new WeakMap<object, ReadonlyMap<string, Cell>>();
+
+function child(cell: Cell, path: Path, pointer: string, charge?: Charge): QueryCell {
 	for (const key of path) {
 		if (cell.status !== "known") return cell;
 		const value: Content = cell.value;
 		if (value === null || typeof value !== "object") return ABSENT;
 		if (value.kind === "record" && typeof key === "string") {
-			const field = value.fields.find((entry) => entry.key === key);
+			let fields = fieldIndex.get(value);
+			if (!fields) {
+				charge?.(value.fields.length, pointer);
+				fields = new Map(value.fields.map(entry => [entry.key, entry.cell]));
+				if (Object.isFrozen(value)) fieldIndex.set(value, fields);
+			}
+			const field = fields.get(key);
 			if (!field) return ABSENT;
-			cell = field.cell;
+			cell = field;
 		} else if (value.kind === "list" && typeof key === "number") {
 			if (key >= value.items.length) return ABSENT;
 			cell = value.items[key];
@@ -52,7 +61,7 @@ function child(cell: Cell, path: Path): QueryCell {
 	return cell;
 }
 
-function rangeValue(base: QueryCell, target: RangeTarget, pointer: string): QueryCell {
+function rangeValue(base: QueryCell, target: RangeTarget, pointer: string, charge?: Charge): QueryCell {
 	if (base.status !== "known") return base;
 	const value = base.value;
 	if (value === null || typeof value !== "object") return ABSENT;
@@ -70,6 +79,7 @@ function rangeValue(base: QueryCell, target: RangeTarget, pointer: string): Quer
 		}
 		case "list": {
 			if (start >= value.items.length || count > value.items.length - start) return ABSENT;
+			charge?.(count, pointer);
 			const items = Object.freeze(value.items.slice(start, start + count));
 			return Object.freeze({ status: "known", value: Object.freeze({ kind: "list", items }) });
 		}
@@ -79,6 +89,7 @@ function rangeValue(base: QueryCell, target: RangeTarget, pointer: string): Quer
 			for (let i = lowerBound(value.entries, start); i < value.entries.length; i++) {
 				const { index, cell } = value.entries[i];
 				if (index - start >= count) break;
+				charge?.(3, pointer);
 				entries.push(Object.freeze({ index: index - start, cell }));
 			}
 			return Object.freeze({ status: "known", value: Object.freeze({
@@ -100,7 +111,7 @@ function covers(write: Write, at: Address, range?: RangeTarget): boolean {
 }
 
 /** SC-02/05 cell and range branch. A missing position is queryable, never an operand. */
-export function selectionAt(frames: Snapshots, at: Occurrence, pointer = ""): QueryCell {
+export function selectionAt(frames: Snapshots, at: Occurrence, pointer = "", charge?: Charge): QueryCell {
 	const { target, producer } = at;
 	if (target.kind !== "range" && target.kind !== "cell")
 		reject("reference", pointer + "/target", at);
@@ -123,8 +134,8 @@ export function selectionAt(frames: Snapshots, at: Occurrence, pointer = ""): Qu
 			reject("reference", pointer + "/target/count", at);
 	}
 	const root = frame.cells.get(entity);
-	const base = root ? child(root, path) : ABSENT;
-	const result = range ? rangeValue(base, range, pointer) : base;
+	const base = root ? child(root, path, pointer, charge) : ABSENT;
+	const result = range ? rangeValue(base, range, pointer, charge) : base;
 	if (producer !== undefined) {
 		const write = frame.writes.get(producer);
 		if (frame.index === 0 || !write || result.status === "absent" || !covers(write, target.at, range))

@@ -9,7 +9,7 @@ export type Charge = (count: number, path: string) => void;
 
 // Disjoint writes share a prefix tree. Rebuild a touched container once, even
 // when thousands of siblings change together. Membership changes at its parent.
-export function stage(roots: Map<string, Edit>, write: Write, path: string): void {
+function stage(roots: Map<string, Edit>, write: Write, path: string): void {
 	const { entity } = write.at;
 	const root = roots.get(entity) ?? { children: new Map<Segment, Edit>(), path };
 	roots.set(entity, root);
@@ -104,7 +104,7 @@ function ownersOf(
 			if (!port || port.path.length !== at.path.length || port.path.some((k, i) => k !== at.path[i]))
 				reject("identity", path);
 		}
-		if (selectionAt(one, { frame: "commit", target: { kind: "cell", at } }, path).status === "absent")
+		if (selectionAt(one, { frame: "commit", target: { kind: "cell", at } }, path, charge).status === "absent")
 			reject("identity", path);
 	}
 	return owners;
