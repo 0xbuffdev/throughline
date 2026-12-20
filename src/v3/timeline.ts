@@ -1,9 +1,10 @@
+import type { Charge } from "./budget.js";
 import { requireId, type Declarations } from "./declarations.js";
 import { PathIndex } from "./indexes.js";
 import { reject } from "./issue.js";
 import type { Artifact, FrameId, Id, Path, QueryCell } from "./model.js";
 import { selectionAt } from "./selection.js";
-import type { Boundary, Charge } from "./state.js";
+import type { Boundary } from "./state.js";
 
 type Change = {
 	readonly frameId: FrameId;

@@ -1,6 +1,8 @@
+import { compilationBudget, type Charge } from "./budget.js";
 import { sha256Text } from "../sha256.js";
 import { encodeJson } from "../canonical-json.js";
 import { declarations, requireId } from "./declarations.js";
+import { builderBytes } from "./builder.js";
 import { decode } from "./decode.js";
 import { evidenceIndex, page } from "./history.js";
 import { timeline } from "./timeline.js";
@@ -12,7 +14,7 @@ import { invocationTracker, verifyWrite } from "./lifecycle.js";
 import { verifyCheck } from "./numeric.js";
 import { selectionAt } from "./selection.js";
 import { artifactShape } from "./shape.js";
-import { stateBuilder, type Boundary, type Charge } from "./state.js";
+import { stateBuilder, type Boundary } from "./state.js";
 
 function operands(action: Action): readonly Operand[] {
 	if ("inputs" in action) return action.inputs;
@@ -32,14 +34,18 @@ export function compileBytes(bytes: Uint8Array) {
 	return decode(bytes, (root, canonical) => replay(artifactShape(root), canonical));
 }
 
+/** Plain data from a trusted builder passes through the same version,
+ * structural, replay and digest checks as a file. */
+export function compileTrusted(input: unknown) {
+	return compileBytes(builderBytes(input));
+}
+
 function replay(artifact: Artifact, canonical: string) {
 	const d = declarations(artifact);
-	let remaining = 8_000_000;
+	const budget = compilationBudget();
+	const { charge, expand } = budget;
 	let edges = 0;
-	function charge(n: number, path: string) {
-		if ((remaining -= n) < 0) reject("limit", path);
-	}
-	const commit = stateBuilder(artifact, d, charge);
+	const commit = stateBuilder(artifact, d, budget);
 	const initial = commit(0);
 	const frames = new Map<FrameId, Boundary>([["@initial", initial]]);
 	const pins = new Map<Id, Map<Id, Cell>>();
@@ -118,26 +124,29 @@ function replay(artifact: Artifact, canonical: string) {
 				if (index >= current.index) reject("occurrence", pointer + "/frame", at);
 				const value = resolve(at, pointer, charge);
 				if (value.status === "absent") reject("occurrence", pointer, at);
+				expand(value, pointer);
 				const t = at.target;
 				const source = t.kind === "pin" ? t.event : t.kind === "event" ? t.id : at.producer;
 				if (source !== undefined) link("data", source, pointer, true);
 				return value;
 			}
 
-			if (inputs.length + Number("output" in action) > 64) reject("limit", path);
 			inputs.forEach((input, k) => {
 				const p = action.type === "decide" ? path + "/condition" : path + "/inputs/" + k;
-				if (values.has(input.pin)) reject("duplicate", p + "/pin");
 				values.set(input.pin, "literal" in input ? input.literal : capture(input.from, p + "/from"));
 			});
 			if ("output" in action) {
-				if (values.has(action.output.pin)) reject("duplicate", path + "/output/pin");
 				values.set(action.output.pin, action.output.value);
 			}
 
 			switch (action.type) {
 				case "check":
-					verifyCheck(action, capture, path);
+					// Reuse the two exact captured cells. Resolving again would
+					// re-expand ranges and account for the same edge twice.
+					verifyCheck(action, at => {
+						const input = inputs.find(item => "from" in item && item.from === at)!;
+						return values.get(input.pin)!;
+					}, path);
 					break;
 				case "evaluate": {
 					const status = action.outcome === "ok" ? "known" :
@@ -152,7 +161,6 @@ function replay(artifact: Artifact, canonical: string) {
 							? (condition.value ? "taken" : "denied") : undefined;
 					if (expected !== action.outcome || (expected === "taken") !== (action.selected !== undefined) ||
 						(action.selected && action.rejected.includes(action.selected))) reject("occurrence", path);
-					if (new Set(action.rejected).size !== action.rejected.length) reject("duplicate", path + "/rejected");
 					break;
 				}
 				case "read": {
@@ -169,13 +177,10 @@ function replay(artifact: Artifact, canonical: string) {
 					break;
 				}
 				case "message":
-					requireId(d.relations, action.relationId, path + "/relationId");
 					if (action.phase === "sent" && (!previous.relations.has(action.relationId) ||
 						!current.relations.has(action.relationId))) reject("occurrence", path);
 					break;
-				case "observation":
-					requireId(d.entities, action.at.entity, path + "/at/entity");
-					break;
+				case "observation": break; // declared address checked before replay
 				case "transfer": {
 					if (encodeJson(capture(action.from, path + "/from")) !== encodeJson(action.payload))
 						reject("occurrence", path + "/payload");
@@ -211,6 +216,7 @@ function replay(artifact: Artifact, canonical: string) {
 			requireId(d.identities, id, "/id");
 			return boundary(frame).references.get(id) ?? Object.freeze([]);
 		},
+		serialize: () => canonical,
 		sha256: sha256Text(canonical),
 		valueOf: (at: Occurrence) => resolve(at, ""),
 		locationOf(id: Id, frame: FrameId) {

@@ -1,3 +1,4 @@
+import type { Charge } from "./budget.js";
 import { requireId, type Declarations } from "./declarations.js";
 import { Intervals, PathIndex } from "./indexes.js";
 import { reject } from "./issue.js";
@@ -5,8 +6,8 @@ import type {
 	Address, Artifact, Claim, Fact, FrameId, Id, NamedTarget, Occurrence,
 	RangeTarget, Relation, Span, Target,
 } from "./model.js";
-import { selectionAt } from "./selection.js";
-import type { Boundary, Charge } from "./state.js";
+import { selectionPresent } from "./selection.js";
+import type { Boundary } from "./state.js";
 
 function row(frame: FrameId, target: Target): Occurrence {
 	return Object.freeze({ frame, target: Object.freeze(target) });
@@ -47,6 +48,7 @@ export function evidenceIndex(
 	}
 	function declare(kind: NamedTarget["kind"], id: Id, span?: Span) {
 		const initial = row("@initial", { kind, id });
+		charge(1, "");
 		order.set(initial, order.size);
 		append(named, kind + "/" + id, initial);
 		source(span, initial);
@@ -103,6 +105,7 @@ export function evidenceIndex(
 		for (const fact of step.events) {
 			const { id, action } = fact;
 			const event = row(frame, { kind: "event", id });
+			charge(1, "/steps");
 			order.set(event, order.size);
 			const associate = (key: string) => append(named, key, event);
 			const identity = (id: Id) => associate("identity/" + id);
@@ -118,8 +121,9 @@ export function evidenceIndex(
 			function record(at: Address, when: FrameId, range?: RangeTarget, changes = false) {
 				entity(at.entity);
 				storage.add(at, event, range);
-				locations(when)?.visit(at, identity, range);
-				if (changes) locations(prior)?.visit(at, identity, range);
+				const visit = () => charge(1, "/steps");
+				locations(when)?.visit(at, identity, range, visit);
+				if (changes) locations(prior)?.visit(at, identity, range, visit);
 			}
 			function access(t: Target, when: FrameId) {
 				switch (t.kind) {
@@ -179,12 +183,18 @@ export function evidenceIndex(
 		prior = frame;
 	}
 
+	// Sorting and interval augmentation belong to compilation, never to an
+	// arbitrary first query. Temporary ownership indexes can now be released.
+	endpoints.clear();
+	storage.build();
+	for (const intervals of sources.values()) intervals.build();
+
 	function occurrences(target: Target, offset: number) {
 		const hits = new Set<Occurrence>();
 		let visits = 0;
-		function match(item: Occurrence) {
+		const match = (item: Occurrence) => hits.add(item);
+		function visit() {
 			if (++visits > 50_000) reject("limit", "/target");
-			hits.add(item);
 		}
 		let first: Occurrence | undefined;
 		switch (target.kind) {
@@ -193,25 +203,24 @@ export function evidenceIndex(
 				if (!s) reject("reference", "/target/span");
 				d.span(s, "/target/span");
 				first = row("@initial", { kind: "source", span: Object.freeze({ ...s }) });
-				sources.get(s.doc)?.visit(s.start, s.end - s.start, match);
+				sources.get(s.doc)?.visit(s.start, s.end - s.start, match, visit);
 				break;
 			}
 			case "port": {
 				const ports = requireId(d.ports, target.entity, "/target/entity");
 				const port = requireId(ports, target.port, "/target/port");
 				first = row("@initial", { kind: "port", entity: target.entity, port: port.id });
-				storage.visit({ entity: target.entity, path: port.path }, match);
+				storage.visit({ entity: target.entity, path: port.path }, match, undefined, visit);
 				break;
 			}
 			case "cell":
 			case "range": {
-				const value = selectionAt(frames, { target, frame: "@initial" });
-				if (value.status !== "absent") {
+				if (selectionPresent(frames, { target, frame: "@initial" })) {
 					const at = Object.freeze({ entity: target.at.entity, path: Object.freeze([...target.at.path]) });
 					first = row("@initial", target.kind === "cell" ? { kind: "cell", at } :
 						{ kind: "range", at, start: target.start, count: target.count });
 				}
-				storage.visit(target.at, match, target.kind === "range" ? target : undefined);
+				storage.visit(target.at, match, target.kind === "range" ? target : undefined, visit);
 				break;
 			}
 			case "pin":

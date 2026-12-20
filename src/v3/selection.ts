@@ -1,6 +1,6 @@
+import type { Charge } from "./budget.js";
 import { encodeJson } from "../canonical-json.js";
 import { reject } from "./issue.js";
-import type { Charge } from "./state.js";
 import { coefficient } from "./numeric.js";
 import type {
 	Address, Cell, Content, FrameId, Id, Occurrence, Path, QueryCell, RangeTarget,
@@ -61,14 +61,23 @@ function child(cell: Cell, path: Path, pointer: string, charge?: Charge): QueryC
 	return cell;
 }
 
+function rangeFits(base: QueryCell, target: RangeTarget): boolean {
+	if (base.status !== "known") return base.status !== "absent";
+	const value = base.value;
+	if (!value || typeof value !== "object") return false;
+	const length = value.kind === "word" ? value.width : value.kind === "list" ? value.items.length :
+		value.kind === "sparse" ? value.length : 0;
+	return target.start < length && target.count <= length - target.start;
+}
+
 function rangeValue(base: QueryCell, target: RangeTarget, pointer: string, charge?: Charge): QueryCell {
 	if (base.status !== "known") return base;
+	if (!rangeFits(base, target)) return ABSENT;
 	const value = base.value;
 	if (value === null || typeof value !== "object") return ABSENT;
 	const { start, count } = target;
 	switch (value.kind) {
 		case "word": {
-			if (start >= value.width || count > value.width - start) return ABSENT;
 			const pattern = BigInt.asUintN(value.width, coefficient(value, pointer));
 			const selected = BigInt.asUintN(count, pattern >> BigInt(start));
 			if (count === 1) return Object.freeze({ status: "known", value: selected === 1n });
@@ -78,13 +87,11 @@ function rangeValue(base: QueryCell, target: RangeTarget, pointer: string, charg
 			}) });
 		}
 		case "list": {
-			if (start >= value.items.length || count > value.items.length - start) return ABSENT;
 			charge?.(count, pointer);
 			const items = Object.freeze(value.items.slice(start, start + count));
 			return Object.freeze({ status: "known", value: Object.freeze({ kind: "list", items }) });
 		}
 		case "sparse": {
-			if (start >= value.length || count > value.length - start) return ABSENT;
 			const entries: SparseEntry[] = [];
 			for (let i = lowerBound(value.entries, start); i < value.entries.length; i++) {
 				const { index, cell } = value.entries[i];
@@ -110,9 +117,8 @@ function covers(write: Write, at: Address, range?: RangeTarget): boolean {
 		path[at.path.length] === range.start && at.path.every((key, i) => key === path[i]);
 }
 
-/** SC-02/05 cell and range branch. A missing position is queryable, never an operand. */
-export function selectionAt(frames: Snapshots, at: Occurrence, pointer = "", charge?: Charge): QueryCell {
-	const { target, producer } = at;
+function baseAt(frames: Snapshots, at: Occurrence, pointer: string, charge?: Charge) {
+	const { target } = at;
 	if (target.kind !== "range" && target.kind !== "cell")
 		reject("reference", pointer + "/target", at);
 	const frame = frames.get(at.frame);
@@ -136,6 +142,19 @@ export function selectionAt(frames: Snapshots, at: Occurrence, pointer = "", cha
 	}
 	const root = frame.cells.get(entity);
 	const base = root ? child(root, path, pointer, charge) : ABSENT;
+	return { target, frame, range, base };
+}
+
+/** A history lookup only needs presence. Never copy a whole range for one page. */
+export function selectionPresent(frames: Snapshots, at: Occurrence): boolean {
+	const { range, base } = baseAt(frames, at, "");
+	return range ? rangeFits(base, range) : base.status !== "absent";
+}
+
+/** SC-02/05 cell and range branch. A missing position is queryable, never an operand. */
+export function selectionAt(frames: Snapshots, at: Occurrence, pointer = "", charge?: Charge): QueryCell {
+	const { producer } = at;
+	const { target, frame, range, base } = baseAt(frames, at, pointer, charge);
 	const result = range ? rangeValue(base, range, pointer, charge) : base;
 	if (producer !== undefined) {
 		const write = frame.writes.get(producer);

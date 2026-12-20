@@ -1,3 +1,4 @@
+import type { Charge, CompilationBudget } from "./budget.js";
 import { reject } from "./issue.js";
 import { requireId, type Declarations } from "./declarations.js";
 import type { Address, Artifact, Cell, Id, Path, Pointer, Segment, Write } from "./model.js";
@@ -5,7 +6,6 @@ import type { Snapshot } from "./selection.js";
 import { selectionAt } from "./selection.js";
 
 type Edit = { children: Map<Segment, Edit>; value?: Cell; path: string };
-export type Charge = (count: number, path: string) => void;
 
 // Disjoint writes share a prefix tree. Rebuild a touched container once, even
 // when thousands of siblings change together. Membership changes at its parent.
@@ -81,6 +81,7 @@ function ownersOf(
 		if (cell.identity) {
 			requireId(d.identities, cell.identity, path);
 			if (owners.has(cell.identity) || retired.has(cell.identity)) reject("identity", path);
+			charge(1 + keys.length, path);
 			owners.set(cell.identity, Object.freeze({ entity, path: Object.freeze(keys) }));
 		}
 		const v = cell.value;
@@ -127,15 +128,8 @@ function ownersOf(
 }
 
 /** Storage survives deactivation. Only the private replay loop can publish a boundary. */
-export function stateBuilder(a: Artifact, d: Declarations, charge: Charge) {
-	const stored = new Map<Id, Cell>();
-	a.initialState.forEach((seed, i) => {
-		const path = "/initialState/" + i + "/entity";
-		requireId(d.entities, seed.entity, path);
-		if (stored.has(seed.entity)) reject("duplicate", path);
-		stored.set(seed.entity, seed.value);
-	});
-	if (stored.size !== d.entities.size) reject("reference", "/initialState");
+export function stateBuilder(a: Artifact, d: Declarations, { charge, expand }: CompilationBudget) {
+	const stored = new Map(a.initialState.map(seed => [seed.entity, seed.value]));
 	const live = new Set(a.entities.filter(e => e.initiallyPresent !== false).map(e => e.id));
 	const edges = new Set(a.relations.filter(r => r.initiallyPresent !== false).map(r => r.id));
 	const retired = new Set<Id>();
@@ -149,13 +143,11 @@ export function stateBuilder(a: Artifact, d: Declarations, charge: Charge) {
 		if (index) a.steps[index - 1].events.forEach(({ id, action }, j) => {
 			const at = path + "/events/" + j + "/action";
 			if (action.type === "write") {
-				requireId(d.entities, action.at.entity, at + "/at/entity");
+				charge(1 + action.at.path.length, at);
 				stage(roots, action, at + "/at");
 				writes.set(id, action);
 			} else if (action.type === "topology") {
 				const { target, targetId } = action;
-				if (!(target === "entity" ? d.entities : d.relations).has(targetId))
-					reject("reference", at + "/targetId");
 				const key = target + "/" + targetId;
 				if (changed.has(key)) reject("conflict", at);
 				changed.add(key);
@@ -165,13 +157,19 @@ export function stateBuilder(a: Artifact, d: Declarations, charge: Charge) {
 			}
 		});
 		for (const [id, node] of roots) stored.set(id, apply(stored.get(id)!, node, charge));
-		charge(d.entities.size + edges.size + writes.size + 1, path);
+		// One boundary and its lists of event IDs, live entities and relations.
+		const eventCount = index ? a.steps[index - 1].events.length : 0;
+		charge(4 + 2 * (eventCount + edges.size + live.size) + writes.size + d.entities.size, path);
 		for (const edge of edges) {
 			const relation = d.relations.get(edge)!;
 			if (!live.has(relation.from.entity) || !live.has(relation.to.entity)) reject("reference", path);
 		}
 		const cells = new Map<Id, Cell | undefined>();
-		for (const id of d.entities.keys()) cells.set(id, live.has(id) ? stored.get(id) : undefined);
+		for (const id of d.entities.keys()) {
+			const cell = live.has(id) ? stored.get(id) : undefined;
+			if (cell) expand(cell, path);
+			cells.set(id, cell);
+		}
 		const snapshot = { index, cells, writes, relations: new Set(edges) };
 		const { owners, references } = ownersOf(snapshot, d, retired, path, charge);
 		if (previous) for (const id of previous.owners.keys()) if (!owners.has(id)) retired.add(id);

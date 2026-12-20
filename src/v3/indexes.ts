@@ -1,5 +1,5 @@
+import type { Charge } from "./budget.js";
 import type { Address, Id, RangeTarget, Segment } from "./model.js";
-import type { Charge } from "./state.js";
 
 type Interval<T> = { start: number; end: number; value: T; max: number };
 
@@ -24,15 +24,19 @@ export class Intervals<T> {
 		return item.max;
 	}
 
-	visit(start: number, count: number, emit: (value: T) => void) {
+	build() {
+		if (this.ready) return;
+		this.entries.sort((a, b) => a.start - b.start);
+		this.prepare(0, this.entries.length);
+		this.ready = true;
+	}
+
+	visit(start: number, count: number, emit: (value: T) => void, visit?: () => void) {
+		this.build();
 		const entries = this.entries;
-		if (!this.ready) {
-			entries.sort((a, b) => a.start - b.start);
-			this.prepare(0, entries.length);
-			this.ready = true;
-		}
 		function search(lo: number, hi: number) {
 			if (lo >= hi) return;
+			visit?.();
 			const mid = (lo + hi) >>> 1;
 			const item = entries[mid];
 			if (item.max <= start) return;
@@ -90,19 +94,34 @@ export class PathIndex<T> {
 		} else if (node.whole.at(-1) !== value) node.whole.push(value);
 	}
 
-	visit(at: Address, emit: (value: T) => void, range?: RangeTarget) {
+	build() {
+		function buildBranch(node: Branch<T>) {
+			node.positions.build();
+			node.slices.build();
+			for (const child of node.children.values()) buildBranch(child);
+		}
+		for (const root of this.roots.values()) buildBranch(root);
+	}
+
+	visit(at: Address, emit: (value: T) => void, range?: RangeTarget, visit?: () => void) {
+		function collect(items: readonly T[]) {
+			for (const item of items) {
+				visit?.();
+				emit(item);
+			}
+		}
 		let node = this.roots.get(at.entity);
 		for (const key of at.path) {
 			if (!node) return;
-			node.whole.forEach(emit);
-			if (typeof key === "number") node.slices.visit(key, 1, emit);
+			collect(node.whole);
+			if (typeof key === "number") node.slices.visit(key, 1, emit, visit);
 			node = node.children.get(key);
 		}
 		if (!node) return;
-		node.whole.forEach(emit);
+		collect(node.whole);
 		if (range) {
-			node.slices.visit(range.start, range.count, emit);
-			node.positions.visit(range.start, range.count, emit);
-		} else node.under.forEach(emit);
+			node.slices.visit(range.start, range.count, emit, visit);
+			node.positions.visit(range.start, range.count, emit, visit);
+		} else collect(node.under);
 	}
 }

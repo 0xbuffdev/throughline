@@ -1,7 +1,7 @@
 import { escapeKey, unsafe } from "./decode.js";
 import { records } from "./records.js";
 import { reject } from "./issue.js";
-import type { Artifact, Numeric, SparseValue, RecordValue } from "./model.js";
+import type { Artifact, Numeric, SparseValue, Term } from "./model.js";
 import { coefficient } from "./numeric.js";
 
 const limits = new Map(Object.entries({
@@ -24,6 +24,17 @@ variantsOf("Content", "kind", ["Exact", "Fixed", "Word", "Pointer", "RecordValue
 variantsOf("Time", "kind", ["Tick", "Wall"]);
 variantsOf("Cell", "status", ["Known", "Missing"]);
 
+function arity(term: Term): boolean {
+	const n = term.children.length;
+	switch (term.form) {
+		case "atom": return n === 0;
+		case "group": return n === 1;
+		case "operator": return n >= 1;
+		case "set": return true;
+		default: return n === 2;
+	}
+}
+
 function checkContainer(rule: string, input: unknown, path: string) {
 	if (rule === "SparseValue") {
 		const { entries, length } = input as SparseValue;
@@ -34,25 +45,28 @@ function checkContainer(rule: string, input: unknown, path: string) {
 			prev = entry.index;
 		}
 	}
-	if (rule === "RecordValue") {
-		const seen = new Set<string>();
-		for (const [i, { key }] of (input as RecordValue).fields.entries()) {
-			if (seen.has(key)) reject("duplicate", path + "/fields/" + i + "/key");
-			seen.add(key);
-		}
-	}
+	if (rule === "Term" && !arity(input as Term)) reject("shape", path + "/children");
 	if (rule === "Exact" || rule === "Fixed" || rule === "Word") coefficient(input as Numeric, path);
 }
 
 type RecordData = Record<string, unknown>;
 const object = (v: unknown): v is RecordData => typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** Shape checking only. An Artifact must also pass declaration checks and replay. */
+/** Visit supplied and missing fields together in canonical order. Remember the
+ * first duplicate, but never let it mask a structural error later in the file. */
 export function artifactShape(input: unknown): Artifact {
 	if (!object(input)) reject("shape", "");
 	if (input.schemaVersion !== 3) reject("version", "/schemaVersion");
 	let events = 0, spans = 0, sourceLength = 0;
-	const references: [string, string][] = [];
+	const categories = new Map<string, Set<string>>();
+	let duplicate: string | undefined;
+	function unique(scope: string, id: string, path: string) {
+		if (duplicate) return;
+		const seen = categories.get(scope) ?? new Set<string>();
+		if (seen.has(id)) duplicate = path;
+		seen.add(id);
+		categories.set(scope, seen);
+	}
 	function visit(rule: string, value: unknown, path: string): void {
 		if (rule === "Content" && (value === null || ["boolean", "number", "string"].includes(typeof value))) return;
 		if (rule === "FrameId" && value === "@initial") return;
@@ -64,7 +78,12 @@ export function artifactShape(input: unknown): Artifact {
 			if (max !== undefined && value.length > max) reject("limit", path);
 			if (rule === "Fact[]" && (events += value.length) > 10000) reject("limit", path);
 			const child = rule === "Path" ? "Segment" : rule.slice(0, -2);
-			value.forEach((item, i) => visit(child, item, path + "/" + i));
+			value.forEach((item, i) => {
+				const at = path + "/" + i;
+				visit(child, item, at);
+				if (child === "Id" && !path.endsWith("/children")) unique(path, item, at);
+				if (child === "Link") unique(path, item.kind + "/" + item.event, at);
+			});
 			return;
 		}
 		if (rule === "boolean") {
@@ -99,28 +118,39 @@ export function artifactShape(input: unknown): Artifact {
 			rule = choice;
 		}
 		const fields = records[rule];
-		for (const key of Object.keys(value).sort()) {
+		const keys = new Set(Object.keys(value));
+		for (const key of Object.keys(fields)) if (!key.endsWith("?")) keys.add(key);
+		for (const key of [...keys].sort()) {
 			const optional = key + "?";
 			const child = Object.hasOwn(fields, key) && !key.endsWith("?") ? fields[key] :
 				Object.hasOwn(fields, optional) ? fields[optional] : undefined;
 			const at = path + "/" + escapeKey(key);
-			if (!child) reject("shape", at);
+			if (!child || !Object.hasOwn(value, key)) reject("shape", at);
 			visit(child, value[key], at);
+			if (key === "id" && rule !== "NamedTarget" && rule !== "Artifact") {
+				const scope = rule === "Port" ? path.slice(0, path.lastIndexOf("/")) : rule;
+				unique(scope, value.id as string, at);
+			}
+			if (rule === "Seed" && key === "entity") unique("Seed", value.entity as string, at);
+			if (rule === "Field" && key === "key")
+				unique(path.slice(0, path.lastIndexOf("/")), value.key as string, at);
+			if (key === "pin" && rule !== "PinTarget")
+				unique(path.slice(0, path.lastIndexOf("/action/")), value.pin as string, at);
+			if (rule === "Checked" && key === "inputs" && (value.inputs as unknown[]).length !== 2)
+				reject("shape", at);
+			if (key === "inputs" && (value.inputs as unknown[]).length + Number("output" in value) > 64)
+				reject("limit", at);
+			if (rule === "Source" && key === "text" && (sourceLength += (value.text as string).length) > 262144)
+				reject("limit", at);
 		}
-		for (const key of Object.keys(fields).sort())
-			if (!key.endsWith("?") && !Object.hasOwn(value, key)) reject("shape", path + "/" + key);
 		if (rule === "Span" && ++spans > 10000) reject("limit", path);
-		if (rule === "Source" && (sourceLength += (value.text as string).length) > 262144) reject("limit", path);
-		if (rule === "RangeTarget" && value.count === 0) reject("reference", path + "/count");
-		if ((rule === "Known" || rule === "Pointer") && typeof value.identity === "string")
-			references.push([value.identity, path + "/identity"]);
 		checkContainer(rule, value, path);
 	}
 	visit("Artifact", input, "");
 	const artifact = input as unknown as Artifact;
-	// Dormant cells and event-only evidence still require declared IDs.
-	// Liveness and uniqueness are checked separately at each commit.
-	const ids = new Set(artifact.identities?.map(identity => identity.id));
-	for (const [id, path] of references) if (!ids.has(id)) reject("reference", path);
+	if (!artifact.origins.length) reject("shape", "/origins");
+	if (!(artifact.entities.length || artifact.terms?.length || artifact.sources?.length || artifact.claims?.length))
+		reject("shape", "");
+	if (duplicate) reject("duplicate", duplicate);
 	return artifact;
 }
