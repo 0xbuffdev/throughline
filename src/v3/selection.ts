@@ -137,9 +137,13 @@ export function selectionAt(frames: Snapshots, at: Occurrence, pointer = ""): Qu
 export function captureSelection(
 	frames: Snapshots, at: Occurrence, consumingIndex: number, pointer: string,
 ): Cell {
+	// Replay follows static reference validation. A declared frame may still be
+	// uncommitted, so check availability before querying its cells or writes.
+	const frame = frames.get(at.frame);
+	if (!frame || frame.index >= consumingIndex)
+		reject("occurrence", pointer + "/frame", at);
 	const value = selectionAt(frames, at, pointer);
-	if (frames.get(at.frame)!.index >= consumingIndex || value.status === "absent")
-		reject("occurrence", pointer, at);
+	if (value.status === "absent") reject("occurrence", pointer, at);
 	return value;
 }
 

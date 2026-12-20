@@ -60,7 +60,12 @@ test("read boundaries, producers, inactive storage and unknown frames stay disti
 	verifySelectionRead(history, read, 1, "");
 	assert.throws(() => verifySelectionRead(history, read, 2, ""), error("occurrence", "/from/frame"));
 	assert.throws(() => verifySelectionRead(history, { ...read, value: known(1) }, 1, ""), error("occurrence", "/value"));
-	assert.throws(() => captureSelection(history, { ...at, frame: "reset" }, 1, ""), error("occurrence"));
+	const future = { ...at, frame: "reset" };
+	assert.throws(() => captureSelection(history, future, 1, ""), error("occurrence", "/frame"));
+	const committed = new Map(history);
+	committed.delete("reset");
+	assert.throws(() => verifySelectionRead(committed, { ...read, from: future }, 1, ""),
+		error("occurrence", "/from/frame"));
 	assert.throws(() => selectionAt(history, { ...at, producer: "set" }), error("occurrence", "/producer"));
 	assert.throws(() => selectionAt(history, { ...at, frame: "other" }), error("reference", "/frame"));
 	assert.throws(() => selectionAt(history, { ...at, frame: "reset", producer: "other" }), error("occurrence"));
