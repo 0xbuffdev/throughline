@@ -3,7 +3,7 @@ import { reject } from "./issue.js";
 import { requireId, type Declarations } from "./declarations.js";
 import type { Address, Artifact, Cell, Id, Path, Pointer, Segment, Write } from "./model.js";
 import type { Snapshot } from "./selection.js";
-import { selectionAt } from "./selection.js";
+import { indexFields, selectionAt } from "./selection.js";
 
 type Edit = { children: Map<Segment, Edit>; value?: Cell; path: string };
 
@@ -90,7 +90,10 @@ function ownersOf(
 			charge(1 + keys.length, path);
 			pointers.push({ from: Object.freeze({ entity, path: Object.freeze(keys) }), ref: v });
 		}
-		if (v.kind === "record") for (const f of v.fields) visit(f.cell, entity, [...keys, f.key]);
+		if (v.kind === "record") {
+			indexFields(v, path, charge);
+			for (const f of v.fields) visit(f.cell, entity, [...keys, f.key]);
+		}
 		if (v.kind === "list") v.items.forEach((item, i) => visit(item, entity, [...keys, i]));
 		if (v.kind === "sparse") for (const e of v.entries) visit(e.cell, entity, [...keys, e.index]);
 	}

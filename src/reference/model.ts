@@ -2,30 +2,10 @@ import type {
 	Cell, JsonValue, Path, SemanticEvent, Step, VisualArtifact,
 } from "../v2/model.js";
 
-/**
- * Reproducible teaching evidence, independent of visualization or a domain DSL.
- * Explanation and questions are matched to this exact authored artifact.
- * Correctness is checked separately; editorial prose is not inferred at runtime.
- */
-export type ReferenceQuestion = Readonly<{
-	id: string;
-	question: string;
-	expectedAnswer: string;
-	/** Exact declared evidence events supporting the expected answer. */
-	evidenceEventIds: readonly string[];
-}>;
+import type { Lesson } from "./lessons.js";
+export type { ReferenceQuestion } from "./lessons.js";
 
-export type ReferenceExample = Readonly<{
-	id: string;
-	title: string;
-	description: string;
-	artifact: VisualArtifact;
-	/** Static baseline for comprehension comparisons, not a measured outcome. */
-	explanation: string;
-	questions: readonly ReferenceQuestion[];
-	/** Limits of evidence and scope that a reader must not infer away. */
-	caveats: readonly string[];
-}>;
+export type ReferenceExample = Lesson & { readonly artifact: VisualArtifact };
 
 export const known = (value: JsonValue): Cell => ({ status: "known", value });
 

@@ -3,6 +3,7 @@ import { requireId, type Declarations } from "./declarations.js";
 import { PathIndex } from "./indexes.js";
 import { reject } from "./issue.js";
 import type { Artifact, FrameId, Id, Path, QueryCell } from "./model.js";
+import { queryPath } from "./query.js";
 import { selectionAt } from "./selection.js";
 import type { Boundary } from "./state.js";
 
@@ -41,7 +42,7 @@ export function timeline(
 	const order = new Map<Id, number>();
 
 	function frame(index: number) {
-		if (!Number.isSafeInteger(index) || index < 0 || index >= keys.length) reject("reference", "/frameIndex");
+		if (!Number.isSafeInteger(index) || Object.is(index, -0) || index < 0 || index >= keys.length) reject("reference", "/frameIndex");
 		return keys[index];
 	}
 	function valueAt(index: number, entity: Id, path: Path = []) {
@@ -88,16 +89,18 @@ export function timeline(
 				presentRelationIds: Object.freeze(a.relations.filter(r => state.relations.has(r.id)).map(r => r.id)),
 			});
 		},
-		valueAt,
+		valueAt(index: number, entity: Id, path: Path = []) {
+			return valueAt(index, entity, queryPath(path));
+		},
 		diff(from: number, to: number) {
 			frame(from);
 			frame(to);
 			if (from > to) reject("order", "/fromIndex");
 			return Object.freeze(changes.slice(ends[from], ends[to]));
 		},
-		history(entity: Id, path?: Path) {
+		history(entity: Id, input?: Path) {
 			requireId(d.entities, entity, "/entity");
-			if (path !== undefined) valueAt(0, entity, path);
+			const path = input === undefined ? undefined : queryPath(input);
 			const rows: WriteChange[] = [];
 			writes.visit({ entity, path: path ?? [] }, entry => rows.push(entry));
 			rows.sort((x, y) => order.get(x.eventId)! - order.get(y.eventId)!);

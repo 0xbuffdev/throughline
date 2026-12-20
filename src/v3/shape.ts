@@ -1,5 +1,5 @@
 import { escapeKey, unsafe } from "./decode.js";
-import { records } from "./records.js";
+import { records, targetRecords } from "./records.js";
 import { reject } from "./issue.js";
 import type { Artifact, Numeric, SparseValue, Term } from "./model.js";
 import { coefficient } from "./numeric.js";
@@ -19,7 +19,7 @@ function variantsOf(rule: string, key: string, choices: string[]) {
 }
 variantsOf("Action", "type", ["Write", "Topology", "Message", "Observation", "Read", "Checked",
 	"Modeled", "Decision", "Call", "ReturnFact", "Transfer"]);
-variantsOf("Target", "kind", ["RangeTarget", "CellTarget", "NamedTarget", "PortTarget", "SpanTarget", "PinTarget"]);
+variantsOf("Target", "kind", targetRecords);
 variantsOf("Content", "kind", ["Exact", "Fixed", "Word", "Pointer", "RecordValue", "ListValue", "SparseValue"]);
 variantsOf("Time", "kind", ["Tick", "Wall"]);
 variantsOf("Cell", "status", ["Known", "Missing"]);

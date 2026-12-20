@@ -162,3 +162,8 @@ export const records: Readonly<Record<string, Readonly<Record<string, string>>>>
 		"end": "=static|complete|error|cancelled|truncated|open"
 	},
 };
+
+// Both byte validation and read-side target validation use this closed union.
+export const targetRecords = [
+	"RangeTarget", "CellTarget", "NamedTarget", "PortTarget", "SpanTarget", "PinTarget",
+];

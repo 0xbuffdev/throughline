@@ -12,6 +12,7 @@ import type {
 } from "./model.js";
 import { invocationTracker, verifyWrite } from "./lifecycle.js";
 import { verifyCheck } from "./numeric.js";
+import { queryOccurrence } from "./query.js";
 import { selectionAt } from "./selection.js";
 import { artifactShape } from "./shape.js";
 import { stateBuilder, type Boundary } from "./state.js";
@@ -218,7 +219,7 @@ function replay(artifact: Artifact, canonical: string) {
 		},
 		serialize: () => canonical,
 		sha256: sha256Text(canonical),
-		valueOf: (at: Occurrence) => resolve(at, ""),
+		valueOf: (at: Occurrence) => resolve(queryOccurrence(at), ""),
 		locationOf(id: Id, frame: FrameId) {
 			requireId(d.identities, id, "/id");
 			return boundary(frame).owners.get(id) ?? null;

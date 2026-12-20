@@ -6,6 +6,7 @@ import type {
 	Address, Artifact, Claim, Fact, FrameId, Id, NamedTarget, Occurrence,
 	RangeTarget, Relation, Span, Target,
 } from "./model.js";
+import { queryTarget } from "./query.js";
 import { selectionPresent } from "./selection.js";
 import type { Boundary } from "./state.js";
 
@@ -14,7 +15,7 @@ function row(frame: FrameId, target: Target): Occurrence {
 }
 
 export function page<T>(rows: readonly T[], offset: number) {
-	if (!Number.isSafeInteger(offset) || offset < 0 || offset > rows.length) reject("reference", "/offset");
+	if (!Number.isSafeInteger(offset) || Object.is(offset, -0) || offset < 0 || offset > rows.length) reject("reference", "/offset");
 	const end = Math.min(rows.length, offset + 128);
 	return Object.freeze({ items: Object.freeze(rows.slice(offset, end)), total: rows.length,
 		next: end === rows.length ? null : end });
@@ -189,7 +190,8 @@ export function evidenceIndex(
 	storage.build();
 	for (const intervals of sources.values()) intervals.build();
 
-	function occurrences(target: Target, offset: number) {
+	function occurrences(input: Target, offset: number) {
+		const target = queryTarget(input);
 		const hits = new Set<Occurrence>();
 		let visits = 0;
 		const match = (item: Occurrence) => hits.add(item);
@@ -200,35 +202,27 @@ export function evidenceIndex(
 		switch (target.kind) {
 			case "source": {
 				const s = target.span;
-				if (!s) reject("reference", "/target/span");
 				d.span(s, "/target/span");
-				first = row("@initial", { kind: "source", span: Object.freeze({ ...s }) });
+				first = row("@initial", target);
 				sources.get(s.doc)?.visit(s.start, s.end - s.start, match, visit);
 				break;
 			}
 			case "port": {
 				const ports = requireId(d.ports, target.entity, "/target/entity");
 				const port = requireId(ports, target.port, "/target/port");
-				first = row("@initial", { kind: "port", entity: target.entity, port: port.id });
+				first = row("@initial", target);
 				storage.visit({ entity: target.entity, path: port.path }, match, undefined, visit);
 				break;
 			}
 			case "cell":
 			case "range": {
-				if (selectionPresent(frames, { target, frame: "@initial" })) {
-					const at = Object.freeze({ entity: target.at.entity, path: Object.freeze([...target.at.path]) });
-					first = row("@initial", target.kind === "cell" ? { kind: "cell", at } :
-						{ kind: "range", at, start: target.start, count: target.count });
-				}
+				if (selectionPresent(frames, { target, frame: "@initial" })) first = row("@initial", target);
 				storage.visit(target.at, match, target.kind === "range" ? target : undefined, visit);
 				break;
 			}
 			case "pin":
-				if (typeof target.event !== "string" || typeof target.pin !== "string" ||
-					target.event.includes("/") || target.pin.includes("/")) reject("reference", "/target");
 				return page(requireId(named, "pin/" + target.event + "/" + target.pin, "/target"), offset);
 			default:
-				if (typeof target.id !== "string" || target.id.includes("/")) reject("reference", "/target/id");
 				return page(requireId(named, target.kind + "/" + target.id, "/target"), offset);
 		}
 		const rows = [...hits].sort((x, y) => order.get(x)! - order.get(y)!);

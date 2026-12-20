@@ -251,3 +251,68 @@ test("explicit links and implicit consumption share the 40,000-edge budget", () 
 	assert.equal(trace.links("t0", "up", 128).items.length, 72);
 	assert.throws(() => compile(model("f200")), fails("limit"));
 });
+
+test("malformed query records never leak native exceptions or select another index", () => {
+	const trace = compile(artifact(step("run", fact("evaluate", {
+		type: "evaluate", operator: "constant", inputs: [], outcome: "ok", output: { pin: "out", value: known(1) },
+	}))));
+	const forged = [
+		null, {}, { kind: "cell" }, { kind: "cell", at: null }, { kind: "range", at, count: 1 },
+		{ kind: "entity", id: "x", extra: true }, { kind: "pin/evaluate", id: "out" },
+		{ kind: "pin", pin: "out", event: "evaluate/other" }, { kind: "entity", id: ["x"] },
+		{ kind: "cell", at: { ...at, path: [-0] } }, { kind: "cell", at: { ...at, path: [Infinity] } },
+	];
+	for (const input of forged) {
+		const target = input as unknown as Parameters<typeof trace.occurrences>[0];
+		assert.throws(() => trace.occurrences(target, 0), fails("reference"));
+		assert.throws(() => trace.valueOf({ frame: "run", target }), fails("reference"));
+	}
+	assert.throws(() => trace.valueOf(null as never), fails("reference"));
+	assert.throws(() => trace.valueOf({ frame: "run", target: { kind: "cell", at }, extra: true } as never),
+		fails("reference", "/extra"));
+	for (const offset of [-0, -1, 0.25, Infinity, NaN, Number.MAX_SAFE_INTEGER]) {
+		assert.throws(() => trace.occurrences({ kind: "cell", at }, offset), fails("reference", "/offset"));
+		assert.throws(() => trace.links("evaluate", "up", offset), fails("reference", "/offset"));
+	}
+});
+
+test("inspector paths and targets reject accessors without invoking them", () => {
+	const trace = compile(artifact(step("s", write("first"))));
+	let calls = 0;
+	const getter = { enumerable: true, get() { calls++; return "x"; } };
+	const target = { kind: "cell" as const, at: Object.defineProperty({ ...at }, "entity", getter) };
+	const occurrence = Object.defineProperty({ frame: "s", target }, "frame", getter);
+	assert.throws(() => trace.valueOf(occurrence), fails("unsafe", "/frame"));
+	assert.throws(() => trace.occurrences(target, 0), fails("unsafe", "/target/at/entity"));
+	for (const path of [
+		Object.defineProperty([] as string[], 0, getter), new Array<string>(1),
+		Object.assign([0], { extra: "unexpected" }),
+		Object.defineProperty([0], Symbol.iterator, getter),
+	]) {
+		assert.throws(() => trace.history("x", path), fails("unsafe"));
+		assert.throws(() => trace.valueAt(1, "x", path), fails("unsafe"));
+		assert.throws(() => trace.occurrences({ kind: "cell", at: { entity: "x", path } }, 0), fails("unsafe"));
+	}
+	assert.equal(calls, 0);
+});
+
+test("query evidence and diagnostics retain their original immutable addresses", () => {
+	const trace = compile(artifact(step("s", write("first"))));
+	const path: string[] = [];
+	const target = { kind: "cell" as const, at: { entity: "x", path } };
+	const first = trace.occurrences(target, 0).items[0];
+	let diagnostic: SemanticError | undefined;
+	try { trace.valueOf({ frame: "s", target, producer: "wrong" }); }
+	catch (err) {
+		assert.ok(err instanceof SemanticError);
+		diagnostic = err;
+	}
+	assert.equal(diagnostic?.issue.code, "occurrence");
+	path.push("changed");
+	target.at.entity = "changed";
+	for (const result of [first.target, diagnostic?.issue.target]) {
+		assert.ok(result && result.kind === "cell");
+		assert.deepEqual(result.at, at);
+		assert.ok(Object.isFrozen(result.at) && Object.isFrozen(result.at.path));
+	}
+});

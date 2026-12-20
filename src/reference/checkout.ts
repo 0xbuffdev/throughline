@@ -1,3 +1,4 @@
+import { checkoutLesson } from "./lessons.js";
 import type { SemanticEvent, VisualArtifact } from "../v2/model.js";
 import { known, step, write, type ReferenceExample } from "./model.js";
 
@@ -192,32 +193,4 @@ const artifact: VisualArtifact = {
 	],
 };
 
-export const checkoutReference: ReferenceExample = {
-	id: "checkout",
-	title: "Distributed checkout recovery",
-	description: "Compare modeled sends, provider evidence, worker uncertainty and explicitly persisted recovery.",
-	artifact,
-	explanation: "A hypothetical checkout records a pending order. The Checkout API requests a queued job, the queue dispatches it and the worker sends a charge with idempotency key pay-ord-1042. The fictional provider records one charge, but the worker has no modeled reply and times out. Timeout alone establishes no decline and does not prove a network packet was lost. The worker requests and receives a second job with the same key. The scenario explicitly assumes that this provider deduplicates the retry. A separately modeled reply reaches the worker, and explicit writes persist the local receipt and paid order. The worker reports the result to the Checkout API, which sends the customer confirmation. Message phases alone never mutate committed state.",
-	questions: [
-		{ id: "checkoutSend", question: "Does the first charge send prove that the provider received or persisted payment?",
-			expectedAnswer: "No. The first send is a distinct event; simulated provider receipt and a charged-state write appear only in the next step.",
-			evidenceEventIds: ["chargeFirstSent", "chargeFirstReceived", "providerCharged"] },
-		{ id: "checkoutTimeout", question: "Can a worker classify the first payment as declined after the timeout?",
-			expectedAnswer: "No. The worker's outcome remains unknown. The timeout does not establish failure or prove a reply was lost.",
-			evidenceEventIds: ["workerTimeout"] },
-		{ id: "checkoutIdempotency", question: "Why does this scenario retain one charge after retry?",
-			expectedAnswer: "It explicitly assumes a fictional provider that deduplicates requests by the repeated pay-ord-1042 key; other providers are not implied.",
-			evidenceEventIds: ["chargeFirstSent", "providerCharged", "chargeRetrySent", "providerDedup"] },
-		{ id: "checkoutPersistence", question: "At which events is paid state locally recorded?",
-			expectedAnswer: "The local receipt is paid at receiptPaid; the order at orderPaid. Neither was automatically updated by the reply or message phases.",
-			evidenceEventIds: ["resultReceived", "receiptPaid", "orderPaid"] },
-		{ id: "checkoutNotify", question: "Does sending the final notification prove the customer sees confirmed status?",
-			expectedAnswer: "No. The customer state changes only with the explicit noticeReceived and customerConfirmed events.",
-			evidenceEventIds: ["noticeSent", "noticeReceived", "customerConfirmed"] },
-	],
-	caveats: [
-		"This is a hypothetical authored simulation, not payment-provider telemetry, a guarantee of idempotency or proof that any real acknowledgement was lost.",
-		"The simulated provider's one-charge record is explicitly modeled, while worker knowledge remains unknown until a separate received result.",
-		"Message sent, received and processed phases are independent evidence; they never implicitly persist orders, charges or receipts.",
-	],
-};
+export const checkoutReference: ReferenceExample = { ...checkoutLesson, artifact };

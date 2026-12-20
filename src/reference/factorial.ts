@@ -1,3 +1,4 @@
+import { factorialLesson } from "./lessons.js";
 import type { VisualArtifact } from "../v2/model.js";
 import { known, step, write, type ReferenceExample } from "./model.js";
 
@@ -66,25 +67,4 @@ const artifact: VisualArtifact = {
 	views: [{ kind: "graph", priority: 0 }, { kind: "state-table", priority: 1 }],
 };
 
-export const factorialReference: ReferenceExample = {
-	id: "factorial",
-	title: "Factorial call stack",
-	description: "Trace the four modeled stack frames and their explicit return values.",
-	artifact,
-	explanation: "To evaluate factorial(4), the authored model pushes calls for 4, 3, 2 and 1. The base case returns 1. As each frame unwinds, the returned values are 2, 6 and 24. Each frame and return is an explicit authored write; a drawn link does not execute the recursion.",
-	questions: [
-		{ id: "factorialDepth", question: "What is the maximum modeled call-stack depth?",
-			expectedAnswer: "Four frames, reached at factorial(1), before any return.",
-			evidenceEventIds: ["push1"] },
-		{ id: "factorialBase", question: "What value does the base case return?",
-			expectedAnswer: "1, as explicitly recorded by the base-case return.",
-			evidenceEventIds: ["return1"] },
-		{ id: "factorialFinal", question: "What does factorial(4) evaluate to, and which step records it?",
-			expectedAnswer: "24; the Return factorial(4) step explicitly writes the final result.",
-			evidenceEventIds: ["value24", "factorialResult"] },
-	],
-	caveats: [
-		"This is an authored mathematical call-stack model, not a trace of JavaScript, Rust or an actual runtime's stack frames.",
-		"Graph relations illustrate declared dependencies; they do not send messages, change values or imply stack layout in physical memory.",
-	],
-};
+export const factorialReference: ReferenceExample = { ...factorialLesson, artifact };

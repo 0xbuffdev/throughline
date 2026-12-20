@@ -3,7 +3,7 @@ import { encodeJson } from "../canonical-json.js";
 import { reject } from "./issue.js";
 import { coefficient } from "./numeric.js";
 import type {
-	Address, Cell, Content, FrameId, Id, Occurrence, Path, QueryCell, RangeTarget,
+	Address, Cell, Content, FrameId, Id, Occurrence, Path, QueryCell, RangeTarget, RecordValue,
 	Read, SparseEntry, Write,
 } from "./model.js";
 
@@ -31,19 +31,25 @@ function lowerBound(entries: readonly SparseEntry[], index: number): number {
 
 const fieldIndex = new WeakMap<object, ReadonlyMap<string, Cell>>();
 
+/** Build a live record's index when its snapshot is charged. Structural
+ * sharing then reuses the same lookup table on subsequent boundaries. */
+export function indexFields(value: RecordValue, pointer: string, charge?: Charge): ReadonlyMap<string, Cell> {
+	const existing = fieldIndex.get(value);
+	if (existing) return existing;
+	charge?.(value.fields.length, pointer);
+	const fields = new Map<string, Cell>();
+	for (const entry of value.fields) fields.set(entry.key, entry.cell);
+	if (Object.isFrozen(value)) fieldIndex.set(value, fields);
+	return fields;
+}
+
 function child(cell: Cell, path: Path, pointer: string, charge?: Charge): QueryCell {
 	for (const key of path) {
 		if (cell.status !== "known") return cell;
 		const value: Content = cell.value;
 		if (value === null || typeof value !== "object") return ABSENT;
 		if (value.kind === "record" && typeof key === "string") {
-			let fields = fieldIndex.get(value);
-			if (!fields) {
-				charge?.(value.fields.length, pointer);
-				fields = new Map(value.fields.map(entry => [entry.key, entry.cell]));
-				if (Object.isFrozen(value)) fieldIndex.set(value, fields);
-			}
-			const field = fields.get(key);
+			const field = indexFields(value, pointer, charge).get(key);
 			if (!field) return ABSENT;
 			cell = field;
 		} else if (value.kind === "list" && typeof key === "number") {
