@@ -56,16 +56,24 @@ function apply(cell: Cell, node: Edit, charge: Charge): Cell {
 	return Object.freeze(result);
 }
 
+export type ReferenceSite = {
+	readonly from: Address;
+	readonly to: Address;
+	readonly pointer: Pointer;
+};
+
 export type Boundary = Snapshot & {
+	readonly references: ReadonlyMap<Id, readonly ReferenceSite[]>;
 	readonly owners: ReadonlyMap<Id, Address>;
 	readonly relations: ReadonlySet<Id>;
 };
 
 function ownersOf(
 	frame: Snapshot, d: Declarations, retired: Set<Id>, path: string, charge: Charge,
-): Map<Id, Address> {
+) {
 	const owners = new Map<Id, Address>();
-	const pointers: Pointer[] = [];
+	const pointers: { from: Address; ref: Pointer }[] = [];
+	const references = new Map<Id, ReferenceSite[]>();
 	function visit(cell: Cell, entity: string, keys: Path) {
 		charge(1, path);
 		if (keys.length > 32) reject("limit", path);
@@ -77,7 +85,10 @@ function ownersOf(
 		}
 		const v = cell.value;
 		if (v === null || typeof v !== "object") return;
-		if (v.kind === "reference") pointers.push(v);
+		if (v.kind === "reference") {
+			charge(1 + keys.length, path);
+			pointers.push({ from: Object.freeze({ entity, path: Object.freeze(keys) }), ref: v });
+		}
 		if (v.kind === "record") for (const f of v.fields) visit(f.cell, entity, [...keys, f.key]);
 		if (v.kind === "list") v.items.forEach((item, i) => visit(item, entity, [...keys, i]));
 		if (v.kind === "sparse") for (const e of v.entries) visit(e.cell, entity, [...keys, e.index]);
@@ -95,10 +106,11 @@ function ownersOf(
 		for (const member of chain) checked.add(member);
 	}
 	const one = new Map([["commit", frame]]);
-	for (const ref of pointers) {
+	for (const { from, ref } of pointers) {
 		const address = owners.get(ref.identity);
 		if (!address) reject("identity", path);
-		const at = { entity: address.entity, path: [...address.path, ...ref.path] };
+		charge(3 + address.path.length + ref.path.length, path);
+		const at = Object.freeze({ entity: address.entity, path: Object.freeze([...address.path, ...ref.path]) });
 		if (ref.port) {
 			const port = d.ports.get(at.entity)?.get(ref.port);
 			if (!port || port.path.length !== at.path.length || port.path.some((k, i) => k !== at.path[i]))
@@ -106,8 +118,12 @@ function ownersOf(
 		}
 		if (selectionAt(one, { frame: "commit", target: { kind: "cell", at } }, path, charge).status === "absent")
 			reject("identity", path);
+		const sites = references.get(ref.identity) ?? [];
+		sites.push(Object.freeze({ from, to: at, pointer: ref }));
+		references.set(ref.identity, sites);
 	}
-	return owners;
+	for (const sites of references.values()) Object.freeze(sites);
+	return { owners, references };
 }
 
 /** Storage survives deactivation. Only the private replay loop can publish a boundary. */
@@ -157,9 +173,9 @@ export function stateBuilder(a: Artifact, d: Declarations, charge: Charge) {
 		const cells = new Map<Id, Cell | undefined>();
 		for (const id of d.entities.keys()) cells.set(id, live.has(id) ? stored.get(id) : undefined);
 		const snapshot = { index, cells, writes, relations: new Set(edges) };
-		const owners = ownersOf(snapshot, d, retired, path, charge);
+		const { owners, references } = ownersOf(snapshot, d, retired, path, charge);
 		if (previous) for (const id of previous.owners.keys()) if (!owners.has(id)) retired.add(id);
-		previous = { ...snapshot, owners };
+		previous = { ...snapshot, owners, references };
 		return previous;
 	};
 }

@@ -1,4 +1,4 @@
-import { encodeJson } from "../v2/validator.js";
+import { encodeJson } from "../canonical-json.js";
 import { reject } from "./issue.js";
 import type { Cell, Content, Id, Occurrence, QueryCell, Step, Write } from "./model.js";
 import type { Declarations } from "./declarations.js";

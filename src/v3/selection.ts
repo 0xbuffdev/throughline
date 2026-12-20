@@ -1,4 +1,4 @@
-import { encodeJson } from "../v2/validator.js";
+import { encodeJson } from "../canonical-json.js";
 import { reject } from "./issue.js";
 import type { Charge } from "./state.js";
 import { coefficient } from "./numeric.js";
@@ -119,6 +119,7 @@ export function selectionAt(frames: Snapshots, at: Occurrence, pointer = "", cha
 	if (!frame) reject("reference", pointer + "/frame", at);
 	const { entity, path } = target.at;
 	if (!frame.cells.has(entity)) reject("reference", pointer + "/target/at/entity", at);
+	if (!Array.isArray(path)) reject("reference", pointer + "/target/at/path", at);
 	if (path.length > 32) reject("limit", pointer + "/target/at/path", at);
 	for (const [i, key] of path.entries()) {
 		if (typeof key === "string"

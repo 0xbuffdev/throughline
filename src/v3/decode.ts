@@ -1,5 +1,5 @@
 import { SemanticError, reject } from "./issue.js";
-import { encodeJson } from "../v2/validator.js";
+import { encodeJson } from "../canonical-json.js";
 
 const MAX_BYTES = 4 * 1024 * 1024;
 export const unsafe = (key: string) =>

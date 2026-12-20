@@ -1,11 +1,12 @@
-import { sha256Text } from "../v2/sha256.js";
-import { encodeJson } from "../v2/validator.js";
+import { sha256Text } from "../sha256.js";
+import { encodeJson } from "../canonical-json.js";
 import { declarations, requireId } from "./declarations.js";
 import { decode } from "./decode.js";
-import { storageHistory } from "./history.js";
+import { evidenceIndex, page } from "./history.js";
+import { timeline } from "./timeline.js";
 import { reject } from "./issue.js";
 import type {
-	Action, Artifact, Cell, CellTarget, FrameId, Id, Link, Occurrence, Operand, QueryCell, RangeTarget,
+	Action, Artifact, Cell, FrameId, Id, Link, Occurrence, Operand, QueryCell,
 } from "./model.js";
 import { invocationTracker, verifyWrite } from "./lifecycle.js";
 import { verifyCheck } from "./numeric.js";
@@ -23,13 +24,6 @@ function recorded(action: Action): Cell | undefined {
 	if ("value" in action) return action.value;
 	if ("payload" in action) return action.payload;
 	return undefined;
-}
-
-function page<T>(rows: readonly T[], offset: number) {
-	if (!Number.isSafeInteger(offset) || offset < 0 || offset > rows.length) reject("reference", "/offset");
-	const end = Math.min(rows.length, offset + 128);
-	return Object.freeze({ items: Object.freeze(rows.slice(offset, end)), total: rows.length,
-		next: end === rows.length ? null : end });
 }
 
 /** Internal artifact entry point. Keep all mutable construction indexes local
@@ -203,7 +197,8 @@ function replay(artifact: Artifact, canonical: string) {
 		});
 		previous = current;
 	});
-	const { matches, ...history } = storageHistory(artifact, d, frames, charge);
+	const history = evidenceIndex(artifact, d, frames, charge);
+	const states = timeline(artifact, d, frames, charge);
 	d.verifyDigests();
 
 	return Object.freeze({
@@ -211,15 +206,10 @@ function replay(artifact: Artifact, canonical: string) {
 		...history,
 		eventById: fact,
 		frameCount: frames.size,
-		storageOccurrences(target: CellTarget | RangeTarget, offset: number) {
-			const first: Occurrence = { target, frame: "@initial" };
-			const value = selectionAt(frames, first);
-			const rows = matches(target.at, target.kind === "range" ? target : undefined);
-			if (value.status !== "absent") {
-				const at = Object.freeze({ entity: target.at.entity, path: Object.freeze([...target.at.path]) });
-				rows.unshift(Object.freeze({ target: Object.freeze({ ...target, at }), frame: "@initial" }));
-			}
-			return page(rows, offset);
+		...states,
+		referencesTo(id: Id, frame: FrameId) {
+			requireId(d.identities, id, "/id");
+			return boundary(frame).references.get(id) ?? Object.freeze([]);
 		},
 		sha256: sha256Text(canonical),
 		valueOf: (at: Occurrence) => resolve(at, ""),
@@ -239,6 +229,17 @@ function replay(artifact: Artifact, canonical: string) {
 		dependenciesOf(id: Id) {
 			fact(id);
 			return Object.freeze(Array.from(new Set(up.get(id)?.map(l => l.event)), fact));
+		},
+		causalEvidenceOf(id: Id) {
+			fact(id);
+			const dependencies = Object.freeze((up.get(id) ?? []).filter(l => l.kind === "cause").map(l => fact(l.event)));
+			return Object.freeze({
+				status: dependencies.length ? "explicit" as const : "unmodeled" as const,
+				dependencies,
+				explanation: dependencies.length
+					? "The artifact asserts these causes. Their validity has not been independently verified."
+					: "The artifact records no explicit cause for this event.",
+			});
 		},
 		links(id: Id, direction: "up" | "down", offset: number) {
 			fact(id);

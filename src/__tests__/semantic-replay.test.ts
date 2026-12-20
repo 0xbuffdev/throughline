@@ -213,10 +213,10 @@ test("storage history keeps authored order, overlaps and unchanged writes withou
 		step("capture", fact("read", { type: "read", from: { frame: "change", target: { ...range, start: 2 } },
 			value: list(known(6), known(7)) })),
 		step("replace", fact("root", write(items)))));
-	const history = trace.storageOccurrences(range, 0);
+	const history = trace.occurrences(range, 0);
 	assert.deepEqual(history.items.map(r => r.target.kind === "event" ? r.target.id : r.frame),
 		["@initial", "inside", "read", "root"]);
-	assert.deepEqual(trace.storageOccurrences(cell("change", 1).target, 0).items.map(r => r.frame),
+	assert.deepEqual(trace.occurrences(cell("change", 1).target, 0).items.map(r => r.frame),
 		["@initial", "change", "replace"]);
 	assert.deepEqual(trace.eventsFor("x").map(e => e.id), ["outside", "inside", "read", "root"]);
 	assert.deepEqual(trace.dependenciesOf("read"), []);
@@ -228,10 +228,153 @@ test("storage history keeps authored order, overlaps and unchanged writes withou
 test("storage pages keep their exact total and an empty terminal page", () => {
 	const changes = Array.from({ length: 130 }, (_, i) => step("s" + i, fact("e" + i, write(known(i)))));
 	const trace = compile(artifact(known(null), ...changes));
-	const first = trace.storageOccurrences(cell("@initial").target, 0);
+	const first = trace.occurrences(cell("@initial").target, 0);
 	assert.equal(first.total, 131);
 	assert.equal(first.next, 128);
-	assert.equal(trace.storageOccurrences(cell("@initial").target, 128).items.length, 3);
-	assert.equal(trace.storageOccurrences(cell("@initial").target, 131).items.length, 0);
-	assert.throws(() => trace.storageOccurrences(cell("@initial").target, 132), issue("reference"));
+	assert.equal(trace.occurrences(cell("@initial").target, 128).items.length, 3);
+	assert.equal(trace.occurrences(cell("@initial").target, 131).items.length, 0);
+	assert.throws(() => trace.occurrences(cell("@initial").target, 132), issue("reference"));
+});
+
+test("require exactly schema 3 without fallback, ambiguous payloads or automatic upgrades", () => {
+	const a = artifact(known(1), step("s", fact("f", write(known(2)))));
+	for (const schemaVersion of [undefined, 1, 2, "3", 4])
+		assert.throws(() => compile({ ...a, schemaVersion }), issue("version", "/schemaVersion"));
+	assert.throws(() => compile({ ...a, initialState: { x: known(1) } }), issue("shape", "/initialState"));
+	assert.throws(() => compile({ ...a, steps: [step("s", {
+		...fact("f", write(known(2))), dependsOn: [],
+	})] }), issue("shape", "/steps/0/events/0/dependsOn"));
+	assert.throws(() => compile(artifact(known([1, 2]))), issue("shape"));
+});
+
+test("diff and history keep authored paths and compare whole commits at the selected path", () => {
+	const trace = compile(artifact(list(known(1), known(2)),
+		step("edit", fact("b", write(known(3), 1)), fact("a", write(known(1), 0))),
+		step("replace", fact("all", write(list(known(4))))),
+		step("hide", fact("drop", { type: "topology", target: "entity", targetId: "x", present: false }))));
+	assert.deepEqual(trace.diff(0, 1).map(e => e.eventId), ["b", "a"]);
+	assert.deepEqual(trace.diff(2, 2), []);
+	assert.deepEqual(trace.diff(1, 3).map(e => e.kind), ["write", "presence"]);
+	assert.deepEqual(trace.history("x", [1]).map(e => [e.eventId, e.path, e.before.status, e.after.status]),
+		[["b", [1], "known", "known"], ["all", [], "known", "absent"]]);
+	assert.deepEqual(trace.history("x").map(e => e.eventId), ["b", "a", "all"]);
+	assert.deepEqual(trace.history("x", [0])[0].before, trace.history("x", [0])[0].after);
+	const root = trace.history("x", []);
+	assert.deepEqual(root[0].after, root[1].after);
+	assert.equal(root[0].before, trace.stateAt(0).values.x);
+	assert.equal(root[1].after, trace.valueAt(1, "x"));
+	assert.deepEqual(trace.stateAt(3).presentEntityIds, []);
+	assert.equal(trace.valueAt(3, "x").status, "absent");
+	assert.equal(trace.stateAt(3).values.x.status, "absent");
+	assert.ok(Object.isFrozen(trace.stateAt(2).values));
+	assert.ok(Object.isFrozen(root[1]) && Object.isFrozen(trace.diff(0, 2)));
+	assert.throws(() => trace.diff(2, 1), issue("order"));
+	for (const i of [-1, 0.5, 4, NaN]) assert.throws(() => trace.stateAt(i), issue("reference"));
+	assert.throws(() => trace.history("missing"), issue("reference"));
+	assert.throws(() => trace.history("x", ["constructor"]), issue("unsafe"));
+});
+
+test("index live reference sites at the captured boundary including swaps and unbinding", () => {
+	const owner = known(3, "item");
+	const ptr = known({ kind: "reference", identity: "item", path: [] });
+	const trace = compile({ ...artifact(list(owner, known(null), ptr, ptr),
+		step("swap", fact("out", write(known(null), 0)), fact("in", write(owner, 1))),
+		step("release", fact("clear", { ...write(known(null), 2), effect: "unbind" })),
+		step("read", fact("past", { type: "evaluate", operator: "snapshot",
+			inputs: [{ pin: "old", from: cell("@initial", 0) }], output: { pin: "v", value: known(3) }, outcome: "ok" }))),
+		identities: [identity("item")] });
+	assert.deepEqual(trace.referencesTo("item", "@initial").map(r => [r.from, r.to]),
+		[[address(2), address(0)], [address(3), address(0)]]);
+	const refs = trace.referencesTo("item", "release");
+	assert.deepEqual(refs.map(r => [r.from, r.to]), [[address(3), address(1)]]);
+	assert.ok(Object.isFrozen(refs) && Object.isFrozen(refs[0].to.path));
+	const rows = trace.occurrences({ kind: "identity", id: "item" }, 0).items;
+	assert.deepEqual(rows.flatMap(r => r.target.kind === "event" ? [r.target.id] : []), ["out", "in", "clear", "past"]);
+	assert.deepEqual(rows.flatMap(r => r.frame === "swap" && r.target.kind === "cell" ? [r.target.at] : []),
+		[address(1), address(2), address(3)]);
+	assert.throws(() => trace.referencesTo("missing", "swap"), issue("reference"));
+	assert.throws(() => trace.referencesTo("item", "bad"), issue("reference"));
+});
+
+test("index source overlaps by revision and preserve authored order across syntax and repeated evaluations", () => {
+	const text = "x💡abc";
+	const digest = createHash("sha256").update(text).digest("hex");
+	const span = (start: number, end: number) => ({ doc: "doc", digest, start, end });
+	const base = artifact(known(0));
+	const inspect = (id: string, start: number, end: number) =>
+		({ ...fact(id, write(known(1))), source: span(start, end), term: "x" });
+	const trace = compile({ ...base, sources: [{ id: "doc", text, digest, revision: "one" }],
+		entities: [{ ...base.entities[0], source: span(0, 1), groupId: "inner" }],
+		groups: [{ id: "outer", label: "All" }, { id: "inner", label: "One", parentId: "outer" }],
+		terms: [{ id: "x", label: "x", form: "atom", origin: "author", children: [], source: span(1, 4) }],
+		steps: [step("one", inspect("later", 3, 5)), step("two", inspect("earlier", 1, 4)),
+			step("three", inspect("outside", 4, 6))], end: "complete",
+		chapters: [{ id: "c", label: "Part", first: "one", last: "three" }],
+		claims: [{ id: "x", text: "A", originId: "author", kind: "assertion",
+			evidenceEventIds: ["outside", "later"], review: "unreviewed" }],
+	});
+	const target = { kind: "source" as const, span: span(1, 4) };
+	const rows = trace.occurrences(target, 0);
+	target.span.start = 0;
+	assert.deepEqual(rows.items.map(r => "id" in r.target ? r.target.id : r.target.kind), ["source", "x", "later", "earlier"]);
+	assert.deepEqual(rows.items[0].target, { kind: "source", span: span(1, 4) });
+	assert.equal(trace.occurrences({ kind: "term", id: "x" }, 0).total, 4);
+	assert.equal(trace.occurrences({ kind: "entity", id: "x" }, 0).total, 4);
+	assert.equal(trace.occurrences({ kind: "group", id: "outer" }, 0).total, 4);
+	assert.equal(trace.occurrences({ kind: "step", id: "one" }, 0).total, 2);
+	assert.equal(trace.occurrences({ kind: "chapter", id: "c" }, 0).total, 6);
+	assert.deepEqual(trace.occurrences({ kind: "claim", id: "x" }, 0).items.map(r => r.frame),
+		["@initial", "one", "three"]);
+	for (const s of [span(-1, 1), span(2, 4), span(0, 7), span(1, 1), span(0.5, 3), { ...span(0, 1), digest: "bad" }])
+		assert.throws(() => trace.occurrences({ kind: "source", span: s }, 0), issue("reference"));
+	for (const kind of ["term", "claim", "entity", "relation", "event", "chapter", "step", "group", "identity"] as const)
+		assert.throws(() => trace.occurrences({ kind, id: "missing" }, 0), issue("reference"));
+});
+
+test("pin consumers stay distinct from asserted causes, with one result per matching fact", () => {
+	const base = artifact(known(true));
+	const from = { frame: "@initial", target: { kind: "port" as const, entity: "x", port: "input" } };
+	const pin = { frame: "first", target: { kind: "pin" as const, event: "calc", pin: "output" } };
+	const trace = compile({ ...base,
+		entities: [{ ...base.entities[0], ports: [{ id: "input", label: "Input", path: [], side: "in" }] }],
+		steps: [
+			step("first", fact("calc", { type: "evaluate", operator: "both",
+				inputs: [{ pin: "left", from }, { pin: "right", from }], outcome: "ok",
+				output: { pin: "output", value: known(true) } }), fact("observe", write(known(true)))),
+			step("second", { ...fact("branch", { type: "decide", condition: { pin: "q", from: pin },
+				selected: "yes", rejected: [], outcome: "taken" }),
+				links: [{ kind: "order", event: "calc" }, { kind: "cause", event: "observe" }] }),
+		], end: "complete" });
+	assert.deepEqual(trace.occurrences(from.target, 0).items.map(o => o.frame), ["@initial", "first", "first"]);
+	assert.deepEqual(trace.occurrences(pin.target, 0).items.map(r => r.target.kind), ["pin", "event"]);
+	assert.deepEqual(trace.occurrences({ kind: "event", id: "calc" }, 0).items.map(r => r.frame), ["first", "second"]);
+	assert.deepEqual(trace.dependenciesOf("branch").map(e => e.id), ["calc", "observe"]);
+	assert.deepEqual(trace.links("branch", "up", 0).items.map(l => l.kind), ["order", "cause", "data"]);
+	assert.deepEqual(trace.causalEvidenceOf("branch").dependencies.map(e => e.id), ["observe"]);
+	assert.equal(trace.causalEvidenceOf("calc").status, "unmodeled");
+	assert.equal(trace.operands("branch")[0].pin, "q");
+	assert.equal(trace.result("branch"), null);
+	assert.throws(() => trace.occurrences({ ...pin.target, pin: "missing" }, 0), issue("reference"));
+	assert.throws(() => trace.occurrences({ ...from.target, port: "other" }, 0), issue("reference"));
+	assert.throws(() => trace.valueOf({ frame: "second", target: { kind: "event", id: "branch" } }), issue("reference"));
+});
+
+test("topology facts belong to both endpoints, while transfers retain only message phases", () => {
+	const base = artifact(known(null));
+	const trace = compile({ ...base,
+		entities: [...base.entities, { id: "y", label: "Y", origin: "author" }],
+		initialState: [...base.initialState, { entity: "y", value: known(1) }],
+		relations: [{ id: "edge", origin: "author", from: address(), to: { entity: "y", path: [] } }],
+		steps: [step("send", fact("msg", { type: "message", phase: "sent", relationId: "edge", messageId: "m" })),
+			step("disconnect", fact("drop", { type: "topology", target: "relation", targetId: "edge", present: false }))],
+		end: "complete" });
+	for (const entity of ["x", "y"]) assert.deepEqual(trace.eventsFor(entity).map(f => f.id), ["msg", "drop"]);
+	assert.deepEqual(trace.stateAt(1).presentRelationIds, ["edge"]);
+	assert.deepEqual(trace.stateAt(2).presentRelationIds, []);
+	assert.deepEqual(trace.transfersFor("edge").map(f => f.id), ["msg"]);
+	assert.deepEqual(trace.occurrences({ kind: "relation", id: "edge" }, 0).items.map(r => r.frame),
+		["@initial", "send", "disconnect"]);
+	assert.deepEqual(trace.history("x"), []);
+	assert.equal(trace.diff(1, 2)[0].before, true);
+	assert.equal(trace.diff(1, 2)[0].after, false);
 });

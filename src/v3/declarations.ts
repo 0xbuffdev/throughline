@@ -1,4 +1,4 @@
-import { sha256Text } from "../v2/sha256.js";
+import { sha256Text } from "../sha256.js";
 import { reject } from "./issue.js";
 import type { Artifact, Chapter, Fact, Span, Term } from "./model.js";
 
@@ -101,7 +101,8 @@ export function declarations(a: Artifact) {
 		if (!s) return;
 		const src = requireId(sources, s.doc, path + "/doc");
 		const insidePair = (i: number) => /[\uDC00-\uDFFF]/.test(src.text.charAt(i));
-		if (s.digest !== src.digest || s.start >= s.end || s.end > src.text.length ||
+		if (!Number.isSafeInteger(s.start) || !Number.isSafeInteger(s.end) || s.start < 0 ||
+			s.digest !== src.digest || s.start >= s.end || s.end > src.text.length ||
 			insidePair(s.start) || insidePair(s.end)) reject("reference", path);
 	}
 	function verifyDigests() {
@@ -182,7 +183,7 @@ export function declarations(a: Artifact) {
 			span(e.source, p + "/source");
 		});
 	});
-	return { entities, relations, facts, frames, chapters, ports, identities, verifyDigests };
+	return { entities, relations, facts, frames, chapters, ports, identities, groups, span, verifyDigests };
 }
 
 export type Declarations = ReturnType<typeof declarations>;

@@ -1,0 +1,108 @@
+import type { Address, Id, RangeTarget, Segment } from "./model.js";
+import type { Charge } from "./state.js";
+
+type Interval<T> = { start: number; end: number; value: T; max: number };
+
+/** Built once over validated half-open intervals. Each median stores the
+ * largest exclusive end in its subtree, so a disjoint prefix can be skipped. */
+export class Intervals<T> {
+	private entries: Interval<T>[] = [];
+	private ready = false;
+
+	add(start: number, end: number, value: T) {
+		const previous = this.entries.at(-1);
+		if (previous && previous.start === start && previous.end === end && previous.value === value) return;
+		this.entries.push({ start, end, value, max: end });
+		this.ready = false;
+	}
+
+	private prepare(lo: number, hi: number): number {
+		if (lo >= hi) return 0;
+		const mid = (lo + hi) >>> 1;
+		const item = this.entries[mid];
+		item.max = Math.max(item.end, this.prepare(lo, mid), this.prepare(mid + 1, hi));
+		return item.max;
+	}
+
+	visit(start: number, count: number, emit: (value: T) => void) {
+		const entries = this.entries;
+		if (!this.ready) {
+			entries.sort((a, b) => a.start - b.start);
+			this.prepare(0, entries.length);
+			this.ready = true;
+		}
+		function search(lo: number, hi: number) {
+			if (lo >= hi) return;
+			const mid = (lo + hi) >>> 1;
+			const item = entries[mid];
+			if (item.max <= start) return;
+			search(lo, mid);
+			// A caller may query at MAX_SAFE_INTEGER. Never add untrusted bounds.
+			if (item.start - start >= count) return;
+			if (item.end > start) emit(item.value);
+			search(mid + 1, hi);
+		}
+		search(0, entries.length);
+	}
+}
+
+class Branch<T> {
+	readonly children = new Map<Segment, Branch<T>>();
+	readonly whole: T[] = [];
+	readonly under: T[] = [];
+	readonly slices = new Intervals<T>();
+	readonly positions = new Intervals<T>();
+}
+
+/** Index selected prefixes and occupied intervals without expanding a sparse
+ * logical length. A slice below an ancestor only matches a numeric segment. */
+export class PathIndex<T> {
+	private roots = new Map<Id, Branch<T>>();
+	private charge: Charge;
+
+	constructor(charge: Charge) {
+		this.charge = charge;
+	}
+
+	add(at: Address, value: T, range?: RangeTarget) {
+		this.charge(2 + at.path.length * 3, "/steps");
+		let node = this.roots.get(at.entity);
+		if (!node) {
+			node = new Branch<T>();
+			this.roots.set(at.entity, node);
+		}
+		for (const key of at.path) {
+			if (node.under.at(-1) !== value) node.under.push(value);
+			if (typeof key === "number") node.positions.add(key, key + 1, value);
+			let child: Branch<T> | undefined = node.children.get(key);
+			if (!child) {
+				child = new Branch<T>();
+				node.children.set(key, child);
+			}
+			node = child;
+		}
+		if (range) {
+			// Unknown bases can carry a valid selection with very large bounds.
+			const end = range.count > Number.MAX_SAFE_INTEGER - range.start
+				? Infinity : range.start + range.count;
+			node.slices.add(range.start, end, value);
+			if (node.under.at(-1) !== value) node.under.push(value);
+		} else if (node.whole.at(-1) !== value) node.whole.push(value);
+	}
+
+	visit(at: Address, emit: (value: T) => void, range?: RangeTarget) {
+		let node = this.roots.get(at.entity);
+		for (const key of at.path) {
+			if (!node) return;
+			node.whole.forEach(emit);
+			if (typeof key === "number") node.slices.visit(key, 1, emit);
+			node = node.children.get(key);
+		}
+		if (!node) return;
+		node.whole.forEach(emit);
+		if (range) {
+			node.slices.visit(range.start, range.count, emit);
+			node.positions.visit(range.start, range.count, emit);
+		} else node.under.forEach(emit);
+	}
+}
