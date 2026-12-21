@@ -70,7 +70,7 @@ export function parseManifest(bytes: Uint8Array): Manifest {
 		if (!root || typeof root !== "object" || Array.isArray(root)) reject("shape", "");
 		if (!("version" in root) || root.version !== 2) reject("version", "/version");
 		closed(root, ["version", "entries"], "");
-		if (!Array.isArray(root.entries)) reject("shape", "/entries");
+		if (!("entries" in root) || !Array.isArray(root.entries)) reject("shape", "/entries");
 		if (root.entries.length > 10_000) reject("limit", "/entries");
 		const positions = new Map<string, number>();
 		let duplicate: string | undefined;
