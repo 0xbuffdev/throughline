@@ -378,3 +378,69 @@ test("topology facts belong to both endpoints, while transfers retain only messa
 	assert.equal(trace.diff(1, 2)[0].before, true);
 	assert.equal(trace.diff(1, 2)[0].after, false);
 });
+
+function diagnostic(input: unknown, code: string, pointer: string, expected: unknown) {
+	const source = JSON.stringify(input);
+	assert.throws(() => compileBytes(bytes(source)), (err: unknown) => {
+		assert.ok(err instanceof SemanticError);
+		assert.equal(err.issue.code, code);
+		assert.equal(err.issue.pointer, pointer);
+		assert.equal(source.slice(err.issue.start, err.issue.end), JSON.stringify(expected));
+		return true;
+	});
+}
+
+test("an unmatched sibling and duplicate owner identify the offending authored tokens", () => {
+	const one = known(1);
+	for (const [value, first, missing] of [
+		[list(one), 0, 1],
+		[known({ kind: "record", fields: [{ key: "a", cell: one }] }), "a", "b"],
+		[known({ kind: "sparse", length: 5, entries: [{ index: 1, cell: one }] }), 1, 2],
+	] as const) {
+		const input = artifact(value, step("replace", fact("valid", write(one, first)), fact("invalid", write(one, missing))));
+		diagnostic({ ...input, title: "💡" }, "reference", "/steps/0/events/1/action/at", address(missing));
+	}
+	const a = known(7, "left"), b = known(7, "right");
+	diagnostic({ ...artifact(list(a, b), step("swap", fact("reverse", write(list(b, b))))),
+		identities: [identity("left"), identity("right")] }, "identity",
+		"/steps/0/events/0/action/value/value/items/1/identity", "right");
+	diagnostic({ ...artifact(list(a, b), step("replace", fact("bad", write(b, 0)))),
+		identities: [identity("left"), identity("right")] }, "identity",
+		"/steps/0/events/0/action/value/identity", "right");
+});
+
+test("scope cycles are invalid even on unused declarations", () => {
+	const pair = [{ ...identity("a"), scope: "b" }, { ...identity("b"), scope: "a" }];
+	for (const seed of [known(0), list(known(0, "a"), known(1, "b"))])
+		diagnostic({ ...artifact(seed), identities: pair }, "cycle", "/identities/1/scope", "a");
+	diagnostic({ ...artifact(known(0)), identities: [{ ...identity("a"), scope: "a" }] },
+		"cycle", "/identities/0/scope", "a");
+	const chain = Array.from({ length: 10000 }, (_, i) => ({
+		...identity("id" + i), scope: i < 9999 ? "id" + (i + 1) : undefined,
+	}));
+	assert.equal(compile({ ...artifact(known(0)), identities: chain }).frameCount, 1);
+	assert.throws(() => compile({ ...artifact(known(0, "id0")), identities: chain }), issue("identity"));
+});
+
+test("message correlation preserves retries and gaps only on the original relation", () => {
+	const message = (relationId: string, phase: string) => ({ type: "message", messageId: "checkout", relationId, phase });
+	const model = (end: string) => ({
+		...artifact(known(0), step("s", fact("one", message("r", "sent")), fact("retry", message("r", "sent"))),
+			step("t", fact("last", message(end, "processed")))),
+		relations: ["r", "other"].map(id => ({ id, origin: "author", from: address(), to: address() })),
+	});
+	assert.equal(compile(model("r")).frameCount, 3);
+	diagnostic(model("other"), "reference", "/steps/1/events/0/action/messageId", "checkout");
+});
+
+test("earlier reads, conflicting writes and invocation failures retain authored diagnostic order", () => {
+	const read = fact("bad", { type: "read", from: cell("@initial"), value: known(7) });
+	const writes = [fact("a", write(known(1))), fact("b", write(known(2)))];
+	const call = fact("enter", { type: "call", invocation: "frame", inputs: [] });
+	const model = (...events: unknown[]) => ({ ...artifact(known(0), step("s", ...events)),
+		identities: [identity("frame", "invocation")] });
+	diagnostic(model(read, ...writes), "occurrence", "/steps/0/events/0/action/value", known(7));
+	diagnostic(model(...writes, read), "conflict", "/steps/0/events/1/action/at", address());
+	diagnostic(model(read, call), "occurrence", "/steps/0/events/0/action/value", known(7));
+	assert.throws(() => compile(model(call, read)), issue("identity", "/steps/0/events/0/action"));
+});

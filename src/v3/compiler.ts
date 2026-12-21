@@ -124,10 +124,24 @@ function replay(artifact: Artifact, canonical: string) {
 	const checkCalls = invocationTracker(d);
 	let previous = initial;
 	artifact.steps.forEach((step, i) => {
-		const current = commit(i + 1);
-		frames.set(step.id, current);
-		checkCalls(step, previous, current);
-		step.events.forEach((event, j) => {
+		// Staging needs the entire step. A later staging or invocation error
+		// must not mask an earlier invalid capture from a committed frame.
+		let staged: Boundary | undefined;
+		let failure: SemanticError | undefined;
+		let stop = step.events.length;
+		try {
+			staged = commit(i + 1);
+			checkCalls(step, previous, staged);
+		} catch (error) {
+			if (!(error instanceof SemanticError) || error.issue.code === "limit") throw error;
+			failure = error;
+			const match = /^\/steps\/(\d+)\/events\/(\d+)\//.exec(error.issue.pointer);
+			if (match && Number(match[1]) === i) stop = Number(match[2]);
+		}
+		const current = staged;
+		if (current) frames.set(step.id, current);
+		for (let j = 0; j < stop; j++) {
+			const event = step.events[j];
 			const { id, action } = event;
 			const base = "/steps/" + i + "/events/" + j;
 			const path = base + "/action";
@@ -138,7 +152,7 @@ function replay(artifact: Artifact, canonical: string) {
 			const seen = new Set<string>();
 			function link(kind: Link["kind"], source: Id, pointer: string, implicit: boolean) {
 				const origin = requireId(d.facts, source, pointer);
-				if (origin.index >= current.index || (kind === "control" && origin.fact.action.type !== "decide"))
+				if (origin.index >= i + 1 || (kind === "control" && origin.fact.action.type !== "decide"))
 					reject("order", pointer);
 				const key = kind + "/" + source;
 				if (seen.has(key)) {
@@ -158,7 +172,7 @@ function replay(artifact: Artifact, canonical: string) {
 			event.links?.forEach((l, k) => link(l.kind, l.event, base + "/links/" + k, false));
 			function capture(at: Occurrence, pointer: string): Cell {
 				const index = requireId(d.frames, at.frame, pointer + "/frame");
-				if (index >= current.index) reject("occurrence", pointer + "/frame", at);
+				if (index >= i + 1) reject("occurrence", pointer + "/frame", at);
 				const value = resolve(at, pointer, charge);
 				if (value.status === "absent") reject("occurrence", pointer, at);
 				expand(value, pointer);
@@ -215,12 +229,13 @@ function replay(artifact: Artifact, canonical: string) {
 				}
 				case "message":
 					if (action.phase === "sent" && (!previous.relations.has(action.relationId) ||
-						!current.relations.has(action.relationId))) reject("occurrence", path);
+						(current && !current.relations.has(action.relationId)))) reject("occurrence", path);
 					break;
 				case "observation": break; // declared address checked before replay
 				case "transfer": {
 					if (encodeJson(capture(action.from, path + "/from")) !== encodeJson(action.payload))
 						reject("occurrence", path + "/payload");
+					if (!current) break;
 					const dest = action.to;
 					if (dest.kind === "entity") {
 						if (!current.cells.get(dest.id)) reject("reference", path + "/to");
@@ -236,7 +251,8 @@ function replay(artifact: Artifact, canonical: string) {
 						reject("occurrence", path + "/output/value", action.via);
 					break;
 			}
-		});
+		}
+		if (!current || failure) throw failure;
 		previous = current;
 	});
 	const history = evidenceIndex(artifact, d, frames, charge);

@@ -27,7 +27,7 @@ function withoutOwners(cell: Cell, owners: Set<Id>): Cell {
 }
 
 export function verifyWrite(
-	write: Write, path: string, before: QueryCell, previous: Boundary, current: Boundary,
+	write: Write, path: string, before: QueryCell, previous: Boundary, current: Boundary | undefined,
 	capture: (at: Occurrence, pointer: string) => Cell,
 ) {
 	const { value, via, effect } = write;
@@ -45,6 +45,7 @@ export function verifyWrite(
 	if (effect === "move") {
 		if (!source || value.status !== "known" || !value.identity) reject("identity", path);
 		const prior = previous.owners.get(value.identity);
+		if (!current) return; // A failed stage has no destination to inspect.
 		const next = current.owners.get(value.identity);
 		if (!prior || !next || encodeJson(prior) === encodeJson(next) ||
 			encodeJson(next) !== encodeJson(write.at)) reject("identity", path);

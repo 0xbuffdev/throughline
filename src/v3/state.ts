@@ -27,16 +27,15 @@ function stage(roots: Map<string, Edit>, write: Write, path: string): void {
 	node.value = write.value;
 }
 
-function apply(cell: Cell, node: Edit, charge: Charge): Cell {
+function apply(cell: Cell, node: Edit, charge: Charge, sources: Declarations["ownerSources"]): Cell {
 	if (node.value) return node.value;
 	if (cell.status !== "known" || !cell.value || typeof cell.value !== "object") reject("reference", node.path);
 	const value = cell.value;
-	let matched = 0;
 	function edit(key: Segment, prior: Cell): Cell {
 		const branch = node.children.get(key);
 		if (!branch) return prior;
-		matched++;
-		return apply(prior, branch, charge);
+		node.children.delete(key);
+		return apply(prior, branch, charge, sources);
 	}
 	let result: Cell;
 	if (value.kind === "list") {
@@ -44,15 +43,27 @@ function apply(cell: Cell, node: Edit, charge: Charge): Cell {
 		const items = Object.freeze(value.items.map((item, i) => edit(i, item)));
 		result = { ...cell, value: Object.freeze({ ...value, items }) };
 	} else if (value.kind === "record") {
-		charge(value.fields.length, node.path);
-		const fields = Object.freeze(value.fields.map(f => Object.freeze({ key: f.key, cell: edit(f.key, f.cell) })));
+		// Each visit reads an array slot, its key or index, and its cell.
+		charge(3 * value.fields.length, node.path);
+		const fields = Object.freeze(value.fields.map(entry => {
+			const { key, cell } = entry;
+			const next = edit(key, cell);
+			return next === cell ? entry : Object.freeze({ key, cell: next });
+		}));
 		result = { ...cell, value: Object.freeze({ ...value, fields }) };
 	} else if (value.kind === "sparse") {
-		charge(value.entries.length, node.path);
-		const entries = Object.freeze(value.entries.map(e => Object.freeze({ index: e.index, cell: edit(e.index, e.cell) })));
+		charge(3 * value.entries.length, node.path);
+		const entries = Object.freeze(value.entries.map(entry => {
+			const { index, cell } = entry;
+			const next = edit(index, cell);
+			return next === cell ? entry : Object.freeze({ index, cell: next });
+		}));
 		result = { ...cell, value: Object.freeze({ ...value, entries }) };
 	} else reject("reference", node.path);
-	if (matched !== node.children.size) reject("reference", node.path);
+	// Matched branches were consumed above. Map order preserves authored order.
+	for (const missing of node.children.values()) reject("reference", missing.path);
+	const source = sources.get(cell);
+	if (source) sources.set(result, source);
 	return Object.freeze(result);
 }
 
@@ -72,6 +83,7 @@ function ownersOf(
 	frame: Snapshot, d: Declarations, retired: Set<Id>, path: string, charge: Charge,
 ) {
 	const owners = new Map<Id, Address>();
+	const ownerCells = new Map<Id, Cell>();
 	const pointers: { from: Address; ref: Pointer }[] = [];
 	const references = new Map<Id, ReferenceSite[]>();
 	function visit(cell: Cell, entity: string, keys: Path) {
@@ -80,8 +92,16 @@ function ownersOf(
 		if (cell.status !== "known") return;
 		if (cell.identity) {
 			requireId(d.identities, cell.identity, path);
-			if (owners.has(cell.identity) || retired.has(cell.identity)) reject("identity", path);
-			charge(1 + keys.length, path);
+			const prior = ownerCells.get(cell.identity);
+			if (prior || retired.has(cell.identity)) {
+				// Storage traversal can encounter the new write before the old owner.
+				const first = prior && d.ownerSources.get(prior);
+				const second = d.ownerSources.get(cell);
+				const later = first && (!second || first.order > second.order) ? first : second;
+				reject("identity", later?.path ?? path);
+			}
+			charge(2 + keys.length, path);
+			ownerCells.set(cell.identity, cell);
 			owners.set(cell.identity, Object.freeze({ entity, path: Object.freeze(keys) }));
 		}
 		const v = cell.value;
@@ -98,16 +118,11 @@ function ownersOf(
 		if (v.kind === "sparse") for (const e of v.entries) visit(e.cell, entity, [...keys, e.index]);
 	}
 	for (const [entity, cell] of frame.cells) if (cell) visit(cell, entity, []);
-	const checked = new Set<Id>();
+	// Declaration validation proved acyclicity. Every direct scope must
+	// still have a live owner at this boundary.
 	for (const id of owners.keys()) {
-		const chain = new Set<Id>();
-		let current: Id | undefined = id;
-		while (current && !checked.has(current)) {
-			if (!owners.has(current) || chain.has(current)) reject("identity", path);
-			chain.add(current);
-			current = d.identities.get(current)?.scope;
-		}
-		for (const member of chain) checked.add(member);
+		const scope = d.identities.get(id)?.scope;
+		if (scope && !owners.has(scope)) reject("identity", path);
 	}
 	const one = new Map([["commit", frame]]);
 	for (const { from, ref } of pointers) {
@@ -159,7 +174,7 @@ export function stateBuilder(a: Artifact, d: Declarations, { charge, expand }: C
 				else set.delete(targetId);
 			}
 		});
-		for (const [id, node] of roots) stored.set(id, apply(stored.get(id)!, node, charge));
+		for (const [id, node] of roots) stored.set(id, apply(stored.get(id)!, node, charge, d.ownerSources));
 		// One boundary and its lists of event IDs, live entities and relations.
 		const eventCount = index ? a.steps[index - 1].events.length : 0;
 		charge(4 + 2 * (eventCount + edges.size + live.size) + writes.size + d.entities.size, path);

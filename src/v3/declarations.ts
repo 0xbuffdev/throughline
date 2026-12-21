@@ -93,9 +93,14 @@ export function declarations(a: Artifact) {
 
 	// Dormant state, recorded values and literals still name declared IDs.
 	// Live ownership and pointer destinations depend on the replay boundary.
+	const ownerSources = new WeakMap<Cell, { path: string; order: number }>();
+	let order = 0;
 	function cell(c: Cell, path: string) {
 		if (c.status !== "known") return;
-		if (c.identity) requireId(identities, c.identity, path + "/identity");
+		if (c.identity) {
+			requireId(identities, c.identity, path + "/identity");
+			ownerSources.set(c, { path: path + "/identity", order: order++ });
+		}
 		const v = c.value;
 		if (!v || typeof v !== "object") return;
 		if (v.kind === "reference") requireId(identities, v.identity, path + "/value/identity");
@@ -150,6 +155,7 @@ export function declarations(a: Artifact) {
 		if ("from" in o) occurrence(o.from, path + "/from");
 		else cell(o.literal, path + "/literal");
 	}
+	const messageRelations = new Map<string, string>();
 	function actionRefs(action: Action, path: string) {
 		if ("at" in action) requireId(entities, action.at.entity, path + "/at/entity");
 		if (action.type === "call" && action.caller) requireId(identities, action.caller, path + "/caller");
@@ -159,7 +165,12 @@ export function declarations(a: Artifact) {
 		if ("invocation" in action) requireId(identities, action.invocation, path + "/invocation");
 		if ("output" in action) cell(action.output.value, path + "/output/value");
 		if ("payload" in action && action.payload) cell(action.payload, path + "/payload");
-		if (action.type === "message") requireId(relations, action.relationId, path + "/relationId");
+		if (action.type === "message") {
+			const prior = messageRelations.get(action.messageId);
+			if (prior !== undefined && prior !== action.relationId) reject("reference", path + "/messageId");
+			requireId(relations, action.relationId, path + "/relationId");
+			messageRelations.set(action.messageId, action.relationId);
+		}
 		if (action.type === "topology" && !(action.target === "entity" ? entities : relations).has(action.targetId))
 			reject("reference", path + "/targetId");
 		if (action.type === "transfer") target(action.to, path + "/to");
@@ -195,6 +206,21 @@ export function declarations(a: Artifact) {
 		requireId(origins, id.origin, "/identities/" + i + "/origin");
 		if (id.scope) requireId(identities, id.scope, "/identities/" + i + "/scope");
 	});
+	// Scope chains have no 32-level term/group limit. Walk iteratively, including
+	// declarations with no live owner, and identify the edge closing each cycle.
+	const scopePaths = new Map((a.identities ?? []).map((id, i) => [id.id, "/identities/" + i + "/scope"]));
+	const checked = new Set<string>();
+	for (const id of identities.keys()) {
+		const chain = new Set<string>();
+		let cursor: string | undefined = id;
+		while (cursor && !checked.has(cursor)) {
+			chain.add(cursor);
+			const next: string | undefined = identities.get(cursor)!.scope;
+			if (next && chain.has(next)) reject("cycle", scopePaths.get(cursor)!);
+			cursor = next;
+		}
+		for (const member of chain) checked.add(member);
+	}
 	a.initialState.forEach((seed, i) => {
 		requireId(entities, seed.entity, "/initialState/" + i + "/entity");
 		cell(seed.value, "/initialState/" + i + "/value");
@@ -241,7 +267,7 @@ export function declarations(a: Artifact) {
 		requireId(origins, t.origin, "/terms/" + i + "/origin");
 		span(t.source, "/terms/" + i + "/source");
 	});
-	return { entities, relations, facts, frames, chapters, ports, identities, groups, span, verifyDigests };
+	return { entities, relations, facts, frames, chapters, ports, identities, ownerSources, groups, span, verifyDigests };
 }
 
 export type Declarations = ReturnType<typeof declarations>;

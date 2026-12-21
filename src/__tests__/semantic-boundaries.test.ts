@@ -316,3 +316,20 @@ test("query evidence and diagnostics retain their original immutable addresses",
 		assert.ok(Object.isFrozen(result.at) && Object.isFrozen(result.at.path));
 	}
 });
+
+for (const kind of ["record", "sparse"]) {
+	test("dormant " + kind + " updates charge slots and both entry properties", () => {
+		const data = kind === "record"
+			? { kind, fields: rows(3000, i => ({ key: "k" + i, cell: known(i) })) }
+			: { kind, length: 3000, entries: rows(3000, index => ({ index, cell: known(index) })) };
+		const model = (n: number) => ({
+			...artifact(...rows(n, i => step("s" + i, fact("w" + i, {
+				type: "write", at: { entity: "x", path: [kind === "record" ? "k0" : 0] }, value: known(i),
+			})))),
+			entities: [{ ...artifact().entities[0], initiallyPresent: false }],
+			initialState: [{ entity: "x", value: known(data) }],
+		});
+		assert.equal(compile(model(100)).frameCount, 101);
+		assert.throws(() => compile(model(1000)), fails("limit"));
+	});
+}
