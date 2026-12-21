@@ -200,6 +200,41 @@ In MDX mode it prepares literal `artifactJson` attributes and replaces the
 fences only after every block passes. It does not register a component.
 This path is for source tests until the player accepts schema 3.
 
+## Test the schema 3 package from source
+
+Run `pnpm audit:semantic` after installing the frozen dependencies. This
+builds a private test archive and installs it in a temporary directory
+outside the repository. The audit uses npm to install the Markdown
+parsers. Running the compiler and CLI after installation is offline.
+The test archive omits React and styles. It leaves the normal build
+and the installed `thl` command untouched.
+
+The [consumer test](../scripts/fixtures/semantic-consumer.mjs) imports the
+package by name. To read an original artifact file in this test package,
+pass the bytes directly to the compiler.
+
+```ts
+import { readFileSync } from "node:fs";
+import { compileBytes } from "@0xbuff/throughline";
+
+const trace = compileBytes(readFileSync("model.json"));
+const last = trace.frameCount - 1;
+const changes = trace.diff(0, last);
+for (const change of changes) {
+  const frame = trace.frameOfEvent(change.eventId);
+  console.log(frame, trace.eventById(change.eventId).action);
+}
+```
+
+Use `compileDocument` for a bare artifact or plan-free envelope and
+`compileTrusted` only for data from your own builder. Frame zero is
+`@initial`. A static model has exactly that frame and an empty diff.
+`frameIdAt(index)` and `frameIndexOf(id)` translate between the two
+forms. `valueAt` reads storage at a frame index. `valueOf` reads a
+specific occurrence, such as a captured input at its original frame.
+For `occurrences` and `links`, start at offset zero and pass the returned
+`next` offset until it is null.
+
 ## Release boundaries
 
 The CLI/Node host source does not publish a package or authorize

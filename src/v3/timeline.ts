@@ -75,6 +75,9 @@ export function timeline(
 	}
 
 	return {
+		frameIdAt: frame,
+		frameIndexOf: (id: FrameId) => requireId(d.frames, id, "/frame"),
+		frameOfEvent: (id: Id) => requireId(d.facts, id, "/event").frame,
 		stateAt(index: number) {
 			const state = frames.get(frame(index))!;
 			const values: Record<Id, QueryCell> = Object.create(null);

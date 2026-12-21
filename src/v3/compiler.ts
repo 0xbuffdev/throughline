@@ -4,6 +4,7 @@ import { encodeJson } from "../canonical-json";
 import { declarations, requireId } from "./declarations";
 import { builderBytes } from "./builder";
 import { decode, escapeKey } from "./decode";
+import type { CompiledDocument, CompiledTrace } from "./inspection";
 import { evidenceIndex, page } from "./history";
 import { timeline } from "./timeline";
 import { reject, SemanticError } from "./issue";
@@ -29,15 +30,15 @@ function recorded(action: Action): Cell | undefined {
 	return undefined;
 }
 
-/** Internal artifact entry point. Keep all mutable construction indexes local
+/** Strict artifact entry point. Keep all mutable construction indexes local
  * to this invocation, even when a later step or digest fails validation. */
-export function compileBytes(bytes: Uint8Array) {
+export function compileBytes(bytes: Uint8Array): CompiledTrace {
 	return decode(bytes, (root, canonical) => replay(artifactShape(root), canonical));
 }
 
 /** Internal authoring boundary for bare artifacts and plan-free envelopes.
  * A comparison or plan must wait for its own validator. Never drop a plan. */
-export function compileDocument(bytes: Uint8Array, requireEnvelope = false) {
+export function compileDocument(bytes: Uint8Array, requireEnvelope = false): CompiledDocument {
 	return decode(bytes, (root, canonical) => {
 		if (!root || typeof root !== "object" || Array.isArray(root)) reject("shape", "");
 		if ("comparisonVersion" in root) reject("unsupported", "/comparisonVersion");
@@ -50,7 +51,7 @@ export function compileDocument(bytes: Uint8Array, requireEnvelope = false) {
 			if (root.documentVersion !== 2) reject("version", "/documentVersion");
 			reject("shape", "/artifact");
 		}
-		let trace: ReturnType<typeof replay>;
+		let trace: CompiledTrace;
 		try {
 			trace = replay(artifactShape(root.artifact), encodeJson(root.artifact));
 		} catch (error) {
@@ -73,11 +74,11 @@ export function compileDocument(bytes: Uint8Array, requireEnvelope = false) {
 
 /** Plain data from a trusted builder passes through the same version,
  * structural, replay and digest checks as a file. */
-export function compileTrusted(input: unknown) {
+export function compileTrusted(input: unknown): CompiledTrace {
 	return compileBytes(builderBytes(input));
 }
 
-function replay(artifact: Artifact, canonical: string) {
+function replay(artifact: Artifact, canonical: string): CompiledTrace {
 	const d = declarations(artifact);
 	const budget = compilationBudget();
 	const { charge, expand } = budget;

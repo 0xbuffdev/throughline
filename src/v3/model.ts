@@ -1,4 +1,4 @@
-/** Internal semantic types for Specification 0009. The package still exposes schema 2. */
+/** Schema 3 wire values and read-only diagnostic types. */
 // Facts and addresses
 export type Id = string;
 export type Digest = string;
