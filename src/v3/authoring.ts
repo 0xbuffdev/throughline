@@ -1,3 +1,5 @@
+import { artifactRelativePath, parseIntentBlock } from "../host/authoring";
+import type { DocumentAuthoringBudget } from "../host/limits";
 import { sha256Text } from "../sha256";
 import { MAX_BYTES } from "./budget";
 import { compileDocument } from "./compiler";
@@ -37,10 +39,12 @@ function fail(code: Category, pointer = ""): never {
 
 // The filesystem host still owns root confinement and symlink checks.
 function relativePath(input: unknown, pointer: string): string {
-	if (typeof input !== "string" || !input || input.length > 4096 || /^[A-Za-z][A-Za-z0-9+.-]*:/.test(input) ||
-		/[\\%\u0000-\u001f]/.test(input) || /[\uD800-\uDFFF]/u.test(input) ||
-		input.split("/").some(part => !part || part === "." || part === "..")) fail("THL_PATH", pointer);
-	return input;
+	if (typeof input !== "string" || /[\uD800-\uDFFF]/u.test(input)) fail("THL_PATH", pointer);
+	try {
+		return artifactRelativePath(input);
+	} catch {
+		return fail("THL_PATH", pointer);
+	}
 }
 
 function ordinal(value: unknown, pointer: string): number {
@@ -63,9 +67,10 @@ function closed(input: unknown, keys: readonly string[], path: string): asserts 
 	}
 }
 
-/** Only reviewed manifests can be resolved. Draft creation belongs to the
- * authoring host and cannot mark entries reviewed through this API. */
-export function parseManifest(bytes: Uint8Array): Manifest {
+type Review = "reviewed" | "unreviewed";
+type EditableEntry = Omit<Entry, "review"> & { readonly review: Review };
+
+function readEntries<R extends Review>(bytes: Uint8Array, status: (review: Review, path: string) => R) {
 	return decode(bytes, root => {
 		if (!root || typeof root !== "object" || Array.isArray(root)) reject("shape", "");
 		if (!("version" in root) || root.version !== 2) reject("version", "/version");
@@ -74,7 +79,7 @@ export function parseManifest(bytes: Uint8Array): Manifest {
 		if (root.entries.length > 10_000) reject("limit", "/entries");
 		const positions = new Map<string, number>();
 		let duplicate: string | undefined;
-		const entries = root.entries.map((input: unknown, i): Entry => {
+		const entries = root.entries.map((input: unknown, i) => {
 			const path = "/entries/" + i;
 			closed(input, fields, path);
 			const digest = (key: string) => {
@@ -88,19 +93,51 @@ export function parseManifest(bytes: Uint8Array): Manifest {
 			const documentSha256 = digest("documentSha256");
 			const intentSha256 = digest("intentSha256");
 			const position = ordinal(input.ordinal, path + "/ordinal");
-			if (input.review === "unreviewed") fail("THL_UNREVIEWED", path + "/review");
-			if (input.review !== "reviewed") reject("shape", path + "/review");
+			if (input.review !== "reviewed" && input.review !== "unreviewed") reject("shape", path + "/review");
+			const review = status(input.review, path + "/review");
 			const key = locator(document, position);
 			if (positions.has(key)) duplicate ??= path + "/ordinal";
 			positions.set(key, i);
 			return Object.freeze({ document, ordinal: position, intentSha256, documentPath,
-				documentSha256, artifactSha256, review: "reviewed" as const });
+				documentSha256, artifactSha256, review });
 		});
 		if (duplicate) reject("duplicate", duplicate);
-		const manifest = Object.freeze({ version: 2 as const, entries: Object.freeze(entries) });
-		indexes.set(manifest, positions);
-		return manifest;
+		return { entries: Object.freeze(entries), positions };
 	});
+}
+
+/** Only fully reviewed input gets an index usable by the resolver. */
+export function parseManifest(bytes: Uint8Array): Manifest {
+	const { entries, positions } = readEntries(bytes, (review, path) => {
+		if (review === "unreviewed") fail("THL_UNREVIEWED", path);
+		return review;
+	});
+	const manifest = Object.freeze({ version: 2 as const, entries });
+	indexes.set(manifest, positions);
+	return manifest;
+}
+
+/** Editorial data never enters the reviewed-manifest cache. */
+export function editableEntries(bytes: Uint8Array) {
+	return readEntries(bytes, review => review).entries;
+}
+
+/** Replacing one binding preserves other reviews and resets the selected review. */
+export function draftManifest(
+	prior: readonly EditableEntry[], document: string, position: number, body: string,
+	documentPath: string, compiled: ReturnType<typeof compileDocument>,
+): string {
+	const intent = parseIntentBlock(body).body;
+	const entry: EditableEntry = {
+		document: relativePath(document, "/document"), ordinal: ordinal(position, "/ordinal"),
+		intentSha256: sha256Text(intent), documentPath: relativePath(documentPath, "/documentPath"),
+		documentSha256: compiled.documentSha256, artifactSha256: compiled.trace.sha256, review: "unreviewed",
+	};
+	const entries = prior.filter(e => e.document !== document || e.ordinal !== position);
+	if (entries.length >= 10_000) reject("limit", "/entries");
+	entries.push(entry);
+	entries.sort((a, b) => a.document < b.document ? -1 : a.document > b.document ? 1 : a.ordinal - b.ordinal);
+	return JSON.stringify({ version: 2, entries }, null, 2) + "\n";
 }
 
 export type Host = {
@@ -112,13 +149,24 @@ export type Host = {
 
 /** One inert fence body from a trusted Markdown host. A brace commits to
  * strict JSON, so even malformed JSON never reaches a sidecar loader. */
-export function resolveThlBody(body: string, host?: Host) {
+export function resolveThlBody(body: string, host?: Host, budget?: DocumentAuthoringBudget) {
+	const result = resolveBody(body, host, budget);
+	budget?.artifact(result.documentJson);
+	return result;
+}
+
+function resolveBody(body: string, host?: Host, budget?: DocumentAuthoringBudget) {
 	if (typeof body !== "string") fail("THL_SYNTAX");
 	if (body.length > MAX_BYTES) fail("THL_LIMIT");
 	if (/[\uD800-\uDFFF]/u.test(body)) fail("THL_UNICODE");
+	budget?.body(body);
 	const start = body.trimStart();
 	if (!start) fail("THL_EMPTY");
-	if (start.startsWith("{")) return compileDocument(new TextEncoder().encode(body));
+	if (start.startsWith("{")) {
+		const bytes = new TextEncoder().encode(body);
+		budget?.documentBytes(bytes.byteLength);
+		return compileDocument(bytes);
+	}
 	const intent = body.replace(/\r\n?/g, "\n");
 	if (intent.length > 262_144) fail("THL_INTENT_LIMIT");
 	if (!host) fail("THL_UNRESOLVED");
@@ -137,6 +185,7 @@ export function resolveThlBody(body: string, host?: Host) {
 	} catch {
 		fail("THL_LOADER");
 	}
+	budget?.documentBytes(bytes.byteLength);
 	const resolved = compileDocument(bytes, true);
 	if (resolved.trace.sha256 !== entry.artifactSha256) fail("THL_DIGEST", path + "/artifactSha256");
 	if (resolved.documentSha256 !== entry.documentSha256) fail("THL_DIGEST", path + "/documentSha256");

@@ -44,7 +44,7 @@ export function compileDocument(bytes: Uint8Array, requireEnvelope = false) {
 		if (!("documentVersion" in root)) {
 			if (requireEnvelope) reject("version", "/documentVersion");
 			const trace = replay(artifactShape(root), canonical);
-			return Object.freeze({ trace, documentSha256: trace.sha256 });
+			return Object.freeze({ trace, documentJson: canonical, documentSha256: trace.sha256 });
 		}
 		if (!("artifact" in root)) {
 			if (root.documentVersion !== 2) reject("version", "/documentVersion");
@@ -67,7 +67,7 @@ export function compileDocument(bytes: Uint8Array, requireEnvelope = false) {
 		}
 		if (binding !== trace.sha256) reject("hash", "/artifactSha256");
 		if ("plan" in root) reject("unsupported", "/plan");
-		return Object.freeze({ trace, documentSha256: sha256Text(canonical) });
+		return Object.freeze({ trace, documentJson: canonical, documentSha256: sha256Text(canonical) });
 	}, "document");
 }
 

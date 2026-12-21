@@ -162,6 +162,38 @@ See [framework integrations](framework-integrations.md),
 [semantic model](schema-v2.md) and the
 [reference truth suite](../src/__tests__/examples.test.ts).
 
+## Checking the schema 3 candidate from source
+
+The development CLI builds outside the package distribution. The installed
+`thl` command still uses the schema 2 workflow above. From a checkout with
+the frozen dependencies installed, run the following commands with Node 24+.
+
+~~~sh
+node scripts/build-semantic-cli.mjs
+cli=node_modules/.cache/throughline-semantic/thl.mjs
+node "$cli" validate models/lesson.json
+node "$cli" materialize --document docs/lesson.mdx --ordinal 0 \
+  --artifact models/lesson.json --manifest review.json
+node "$cli" check docs --manifest review.json
+~~~
+
+`validate` and inline JSON fences accept a bare schema 3 artifact or a
+plan-free version 2 envelope. For prose, `--artifact` must name an envelope
+containing `documentVersion: 2`, the schema 3 `artifact` and its canonical
+`artifactSha256`. Plans, comparisons and earlier schemas are rejected.
+
+`materialize` updates one version 2 manifest entry. It records the source
+locator, `intentSha256`, `documentPath`, `documentSha256` and
+`artifactSha256`. The document digest covers the whole canonical envelope.
+Only the selected entry returns to `unreviewed`. Review the prose and the
+model in a separate change before marking the entry `reviewed`. Until
+every entry is reviewed, the last command above exits with an error.
+
+A failed check prints no success lines, even when earlier files passed.
+Each input file is limited to 4 MiB. Within one Markdown document, the
+combined resolved input and the combined canonical output each have a
+32 MiB limit. Repeated references count each time.
+
 ## Release boundaries
 
 The CLI/Node host source does not publish a package or authorize

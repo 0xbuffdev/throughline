@@ -3,7 +3,7 @@ import {
 	type MaterializationOptions, type SidecarManifest,
 } from "../v2/authoring";
 import { ArtifactValidationError, serializeArtifact } from "../v2/validator";
-import { AUTHORING_LIMITS, DocumentAuthoringBudget } from "../v2/authoring-limits";
+import { AUTHORING_LIMITS, DocumentAuthoringBudget } from "../host/limits";
 
 /** Dependency-free structural mdast and VFile contract. */
 type MarkdownNode = {

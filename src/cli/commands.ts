@@ -8,22 +8,16 @@ import { sha256Text } from "../v2/sha256";
 import { ArtifactValidationError, parseArtifactJson } from "../v2/validator";
 import { TrustedContentRoot, TrustedFileError } from "../node/files";
 import { markdownFormat, scanMarkdownFences } from "../node/markdown";
-import { DocumentAuthoringBudget } from "../v2/authoring-limits";
+import { DocumentAuthoringBudget } from "../host/limits";
 import { serializeArtifact } from "../v2/validator";
 import { readSidecarManifest } from "../node/index";
 
-type CliIO = Readonly<{ out: (line: string) => void; err: (line: string) => void }>;
-const defaultIO: CliIO = { out: line => console.log(line), err: line => console.error(line) };
+import {
+	argumentsOf, defaultIO, flag, keysOnly, ThroughlineCliError, usage, type Arguments, type CliIO,
+} from "./arguments";
 
-export class ThroughlineCliError extends Error {
-	constructor(readonly code: string, message: string) {
-		super(message);
-		this.name = "ThroughlineCliError";
-	}
-}
-function usage(message: string): never {
-	throw new ThroughlineCliError("THL_USAGE", message);
-}
+export { ThroughlineCliError };
+
 const HELP = [
 	"Throughline schema-2 CLI (offline, Node 24+)",
 	"  thl validate artifact.json [--root ROOT]",
@@ -34,32 +28,6 @@ const HELP = [
 	"Materialization always writes review=unreviewed; approve in a separate source review.",
 ].join("\n");
 
-type Arguments = Readonly<{ positionals: readonly string[]; options: Readonly<Record<string, string>> }>;
-function argumentsOf(values: readonly string[]): Arguments {
-	const positionals: string[] = [];
-	const options: Record<string, string> = Object.create(null) as Record<string, string>;
-	for (let i = 0; i < values.length; i++) {
-		const arg = values[i];
-		if (!arg.startsWith("--")) { positionals.push(arg); continue; }
-		if (!["--document", "--ordinal", "--artifact", "--manifest", "--root"].includes(arg))
-			usage("unsupported option: " + arg);
-		const field = arg.slice(2);
-		if (Object.hasOwn(options, field)) usage("duplicate option: " + arg);
-		if (i + 1 >= values.length || values[i + 1].startsWith("--"))
-			usage("missing value for " + arg);
-		options[field] = values[++i];
-	}
-	return { positionals, options };
-}
-function flag(options: Arguments, key: string): string {
-	const value = options.options[key];
-	if (value === undefined || value === "") usage("required option --" + key);
-	return value;
-}
-function keysOnly(options: Arguments, allowed: string[]): void {
-	for (const key of Object.keys(options.options))
-		if (!allowed.includes(key)) usage("unsupported option for this command: --" + key);
-}
 function sourcePath(source: string): string {
 	return artifactRelativePath(source);
 }

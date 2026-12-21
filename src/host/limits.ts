@@ -12,6 +12,7 @@ export const AUTHORING_LIMITS = Object.freeze({
 export class DocumentAuthoringBudget {
 	private source = 0;
 	private resolved = 0;
+	private loaded = 0;
 
 	private charge(text: string, used: number, max: number, label: string): number {
 		// Reject before allocating a UTF-8 buffer when even the UTF-16
@@ -26,6 +27,14 @@ export class DocumentAuthoringBudget {
 
 	body(text: string): void {
 		this.source = this.charge(text, this.source, AUTHORING_LIMITS.sourceBytes, "thl body");
+	}
+
+	// Bound input separately from the canonical representation. Repeated
+	// references count even when they point to the same small document.
+	documentBytes(length: number): void {
+		if (!Number.isSafeInteger(length) || length < 0 || length > AUTHORING_LIMITS.artifactBytes - this.loaded)
+			throw new ThroughlineAuthoringError("THL_LIMIT", "resolved document byte budget exceeded");
+		this.loaded += length;
 	}
 
 	artifact(json: string): void {
