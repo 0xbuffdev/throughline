@@ -4,6 +4,7 @@ import { sha256Text } from "../sha256";
 import { MAX_BYTES } from "./budget";
 import { compileDocument } from "./compiler";
 import { decode, escapeKey, wireByteLength } from "./decode";
+import { parseWire } from "./diagnostic";
 import { reject } from "./issue";
 import type { Digest } from "./model";
 
@@ -185,7 +186,7 @@ function resolveBody(body: string, host?: Host, budget?: DocumentAuthoringBudget
 		fail("THL_LOADER");
 	}
 	budget?.documentBytes(wireByteLength(bytes));
-	const resolved = compileDocument(bytes, true);
+	const resolved = parseWire(entry.documentPath, bytes, false, data => compileDocument(data, true));
 	if (resolved.trace.sha256 !== entry.artifactSha256) fail("THL_DIGEST", path + "/artifactSha256");
 	if (resolved.documentSha256 !== entry.documentSha256) fail("THL_DIGEST", path + "/documentSha256");
 	return resolved;

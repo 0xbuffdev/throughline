@@ -123,17 +123,17 @@ function replay(artifact: Artifact, canonical: string): CompiledTrace {
 		return selectionAt(frames, at, path, meter);
 	}
 
-	const checkCalls = invocationTracker(d);
+	const beginCalls = invocationTracker(d);
 	let previous = initial;
 	artifact.steps.forEach((step, i) => {
-		// Staging needs the entire step. A later staging or invocation error
-		// must not mask an earlier invalid capture from a committed frame.
+		// Retain pre-step storage only during replay. Inactive cells stay
+		// absent from public snapshots, even when a write changes a binding.
+		const beforeWrites = new Map<Id, Cell>();
 		let staged: Boundary | undefined;
 		let failure: SemanticError | undefined;
 		let stop = step.events.length;
 		try {
-			staged = commit(i + 1);
-			checkCalls(step, previous, staged);
+			staged = commit(i + 1, beforeWrites);
 		} catch (error) {
 			if (!(error instanceof SemanticError) || error.issue.code === "limit") throw error;
 			failure = error;
@@ -141,6 +141,7 @@ function replay(artifact: Artifact, canonical: string): CompiledTrace {
 			if (match && Number(match[1]) === i) stop = Number(match[2]);
 		}
 		const current = staged;
+		const calls = beginCalls(previous, current);
 		if (current) frames.set(step.id, current);
 		for (let j = 0; j < stop; j++) {
 			const event = step.events[j];
@@ -225,13 +226,9 @@ function replay(artifact: Artifact, canonical: string): CompiledTrace {
 					if (encodeJson(source) !== encodeJson(action.value)) reject("occurrence", path + "/value", action.from);
 					break;
 				}
-				case "write": {
-					const target = { kind: "cell" as const, at: action.at };
-					const frame = i === 0 ? "@initial" : artifact.steps[i - 1].id;
-					const before = selectionAt(frames, { frame, target }, path, charge);
-					verifyWrite(action, path, before, previous, current, capture);
+				case "write":
+					verifyWrite(action, path, beforeWrites.get(id)!, previous, current, capture);
 					break;
-				}
 				case "message":
 					if (action.phase === "sent" && (!previous.relations.has(action.relationId) ||
 						(current && !current.relations.has(action.relationId)))) reject("occurrence", path);
@@ -250,8 +247,11 @@ function replay(artifact: Artifact, canonical: string): CompiledTrace {
 					break;
 				}
 				case "topology": break; // checked by commit
-				case "call": break; // checked by checkCalls
+				case "call":
+					calls.check(action, path);
+					break;
 				case "return":
+					calls.check(action, path);
 					if (action.via && encodeJson(capture(action.via, path + "/via")) !== encodeJson(action.output.value))
 						reject("occurrence", path + "/output/value", action.via);
 					break;
@@ -262,9 +262,10 @@ function replay(artifact: Artifact, canonical: string): CompiledTrace {
 			for (const { source, pointer } of consumed) link("data", source, pointer, true);
 		}
 		if (!current || failure) throw failure;
+		calls.finish();
 		previous = current;
 	});
-	const history = evidenceIndex(artifact, d, frames, charge);
+	const { availableCitations, ...history } = evidenceIndex(artifact, d, frames, charge);
 	const states = timeline(artifact, d, frames, charge);
 	d.verifyDigests();
 
@@ -315,6 +316,6 @@ function replay(artifact: Artifact, canonical: string): CompiledTrace {
 			return page((direction === "up" ? up : down).get(id) ?? [], offset);
 		},
 	});
-	registerTrace(trace, d);
+	registerTrace(trace, d, availableCitations);
 	return trace;
 }

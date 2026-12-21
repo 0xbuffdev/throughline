@@ -47,7 +47,7 @@ function table(context: Context, diagnostic?: string) {
 		terms: Object.freeze((terms ?? []).map(term => Object.freeze({
 			term, ref: p.at("@initial", { kind: "term", id: term.id }),
 		}))),
-		claims: Object.freeze((claims ?? []).map(claimSummary)),
+		claims: Object.freeze((claims ?? []).map(c => claimSummary(p, c, context.index))),
 	});
 }
 

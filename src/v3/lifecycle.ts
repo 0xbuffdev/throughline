@@ -1,10 +1,10 @@
 import { encodeJson } from "../canonical-json";
 import { reject } from "./issue";
-import type { Cell, Content, Id, Occurrence, QueryCell, Step, Write } from "./model";
+import type { Call, Cell, Content, Id, Occurrence, ReturnFact, Write } from "./model";
 import type { Declarations } from "./declarations";
 import type { Boundary } from "./state";
 
-function pointer(cell: QueryCell) {
+function pointer(cell: Cell) {
 	if (cell.status !== "known") return undefined;
 	const v = cell.value;
 	return v && typeof v === "object" && v.kind === "reference" ? v : undefined;
@@ -27,7 +27,7 @@ function withoutOwners(cell: Cell, owners: Set<Id>): Cell {
 }
 
 export function verifyWrite(
-	write: Write, path: string, before: QueryCell, previous: Boundary, current: Boundary | undefined,
+	write: Write, path: string, before: Cell, previous: Boundary, current: Boundary | undefined,
 	capture: (at: Occurrence, pointer: string) => Cell,
 ) {
 	const { value, via, effect } = write;
@@ -61,44 +61,47 @@ export function verifyWrite(
 export function invocationTracker(d: Declarations) {
 	const children = new Map<Id, Id>();
 	const parents = new Map<Id, Id>();
-	return (step: Step, previous: Boundary, current: Boundary) => {
+	return (previous: Boundary, current: Boundary | undefined) => {
 		const activated = new Set<Id>();
 		const retired = new Set<Id>();
 		const path = "/steps/" + previous.index;
-		step.events.forEach(({ action: a }, i) => {
-			if (a.type !== "call" && a.type !== "return") return;
-			const p = path + "/events/" + i + "/action";
+		// Check each event in order, even when a later edit prevented staging.
+		function check(a: Call | ReturnFact, p: string) {
 			const id = a.invocation;
 			if (d.identities.get(id)?.kind !== "invocation") reject("identity", p + "/invocation");
 			if (a.type === "call") {
-				if (previous.owners.has(id) || !current.owners.has(id) || activated.has(id)) reject("identity", p);
+				if (previous.owners.has(id) || activated.has(id) || (current && !current.owners.has(id))) reject("identity", p);
 				activated.add(id);
 				if (a.caller) {
 					if (d.identities.get(a.caller)?.kind !== "invocation" || !previous.owners.has(a.caller) ||
-						!current.owners.has(a.caller) || children.has(a.caller)) reject("identity", p + "/caller");
+						children.has(a.caller) || (current && !current.owners.has(a.caller))) reject("identity", p + "/caller");
 					parents.set(id, a.caller);
 					children.set(a.caller, id);
 				}
 			} else {
-				if (!previous.owners.has(id) || current.owners.has(id) || children.has(id) || retired.has(id))
+				if (!previous.owners.has(id) || current?.owners.has(id) || children.has(id) || retired.has(id))
 					reject("identity", p);
 				retired.add(id);
 			}
-		});
-		// Remove outstanding calls only after all checks. Event order inside
-		// one commit must not let a caller return alongside its child.
-		for (const id of previous.owners.keys()) {
-			if (d.identities.get(id)?.kind === "invocation" && !current.owners.has(id) && !retired.has(id))
-				reject("identity", path);
 		}
-		for (const id of current.owners.keys()) {
-			if (d.identities.get(id)?.kind === "invocation" && !previous.owners.has(id) && !activated.has(id))
-				reject("identity", path);
+		function finish() {
+			if (!current) return;
+			// Remove outstanding calls only after all checks. Event order inside
+			// one commit must not let a caller return alongside its child.
+			for (const id of previous.owners.keys()) {
+				if (d.identities.get(id)?.kind === "invocation" && !current.owners.has(id) && !retired.has(id))
+					reject("identity", path);
+			}
+			for (const id of current.owners.keys()) {
+				if (d.identities.get(id)?.kind === "invocation" && !previous.owners.has(id) && !activated.has(id))
+					reject("identity", path);
+			}
+			for (const id of retired) {
+				const caller = parents.get(id);
+				if (caller) children.delete(caller);
+				parents.delete(id);
+			}
 		}
-		for (const id of retired) {
-			const caller = parents.get(id);
-			if (caller) children.delete(caller);
-			parents.delete(id);
-		}
+		return { check, finish };
 	};
 }

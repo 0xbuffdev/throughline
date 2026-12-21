@@ -1,5 +1,5 @@
 import { AuthoringError, resolveThlBody, type Host } from "../v3/authoring";
-import { category, describeIssue } from "../v3/diagnostic";
+import { category, describeError } from "../v3/diagnostic";
 import { SemanticError } from "../v3/issue";
 import { FenceError, transform, type TransformOptions } from "./transform";
 
@@ -17,7 +17,7 @@ export function remarkSemantic(options: ThroughlineRemarkOptions = {}) {
 			return resolveThlBody(body, host, budget).trace.serialize();
 		} catch (error) {
 			if (error instanceof AuthoringError) throw new FenceError(error.code, error.message);
-			if (error instanceof SemanticError) throw new FenceError(category(error.issue.code), describeIssue(error.issue));
+			if (error instanceof SemanticError) throw new FenceError(category(error.issue.code), describeError(error));
 			throw error;
 		}
 	});

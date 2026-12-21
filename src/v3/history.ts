@@ -239,6 +239,19 @@ export function evidenceIndex(
 
 	return {
 		occurrences,
+		availableCitations(id: Id, cursor: number, lookup: () => void) {
+			// The declaration is row zero. All subsequent rows are cited
+			// events in replay order, regardless of the author's citation order.
+			const rows = named.get("claim/" + id)!;
+			let lo = 1, hi = rows.length;
+			while (lo < hi) {
+				lookup();
+				const mid = Math.floor((lo + hi) / 2);
+				if (d.frames.get(rows[mid].frame)! <= cursor) lo = mid + 1;
+				else hi = mid;
+			}
+			return lo - 1;
+		},
 		eventsFor(id: Id) {
 			requireId(d.entities, id, "/entity");
 			return Object.freeze(byEntity.get(id) ?? []);

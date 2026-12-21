@@ -478,3 +478,66 @@ test("a shared field index never shares stale values or crosses a whole-record r
 		assert.deepEqual({ ...trace.valueAt(i, "x", ["b"]) }, { status: "known", value: b });
 	}
 });
+
+const pointerTo = (id: string) => known({ kind: "reference", identity: id, path: [] });
+
+function dormantPointer(before: unknown, after: unknown, effect: string, nested = false) {
+	const wrap = (value: unknown) => nested ? list(value) : value;
+	const initial = artifact(wrap(before), step("edit", fact("change", {
+		...write(after, ...(nested ? [0] : [])), effect,
+	})), step("show", fact("activate", { type: "topology", target: "entity", targetId: "x", present: true })));
+	return { ...initial, identities: [identity("i"), identity("j")],
+		entities: [{ ...initial.entities[0], initiallyPresent: false }, { id: "owners", origin: "author", label: "Owners" }],
+		initialState: [...initial.initialState, { entity: "owners", value: list(known(1, "i"), known(2, "j")) }],
+	};
+}
+
+for (const [effect, before, after, destination] of [
+	["bind", known(null), pointerTo("i"), "i"],
+	["rebind", pointerTo("i"), pointerTo("j"), "j"],
+	["unbind", pointerTo("i"), known(null), null],
+] as const) {
+	test("inactive pointer " + effect + " uses storage without exposing a live reference", () => {
+		for (const nested of [false, true]) {
+			const trace = compile(dormantPointer(before, after, effect, nested));
+			for (const frame of ["@initial", "edit"]) {
+				assert.equal(trace.valueOf(cell(frame)).status, "absent");
+				for (const id of ["i", "j"]) assert.equal(trace.referencesTo(id, frame).length, 0);
+			}
+			assert.equal(trace.history("x")[0].before.status, "absent");
+			assert.equal(trace.history("x")[0].after.status, "absent");
+			assert.equal(JSON.stringify(trace.valueOf(nested ? cell("show", 0) : cell("show"))), JSON.stringify(after));
+			for (const id of ["i", "j"]) {
+				const refs = trace.referencesTo(id, "show");
+				assert.equal(refs.length, Number(id === destination));
+				if (refs.length) assert.deepEqual(refs[0].to, { entity: "owners", path: [id === "i" ? 0 : 1] });
+			}
+		}
+	});
+}
+
+test("inactive pointer effects reject a second bind, unchanged rebind and empty unbind", () => {
+	for (const [effect, before, after] of [
+		["bind", pointerTo("i"), pointerTo("i")], ["bind", pointerTo("i"), pointerTo("j")],
+		["rebind", pointerTo("i"), pointerTo("i")], ["unbind", known(null), known(null)],
+	] as const) diagnostic(dormantPointer(before, after, effect), "identity", "/steps/0/events/0/action/effect", effect);
+});
+
+test("invocation errors independent of the final owner map precede later staging conflicts", () => {
+	const writes = [fact("a", write(known(1))), fact("b", write(known(2)))];
+	const model = (...events: unknown[]) => ({ ...artifact(known(0), step("s", ...events)),
+		identities: [identity("obj"), identity("inv", "invocation")] });
+	for (const action of [
+		{ type: "call", invocation: "obj", inputs: [] },
+		{ type: "return", invocation: "obj", output: { pin: "out", value: known(0) } },
+	]) {
+		const bad = fact("bad", action);
+		for (const input of [model(bad), model(bad, ...writes)])
+			diagnostic(input, "identity", "/steps/0/events/0/action/invocation", "obj");
+		diagnostic(model(...writes, bad), "conflict", "/steps/0/events/1/action/at", address());
+	}
+	const caller = fact("bad", { type: "call", invocation: "inv", caller: "obj", inputs: [] });
+	diagnostic(model(caller, ...writes), "identity", "/steps/0/events/0/action/caller", "obj");
+	const validKind = fact("start", { type: "call", invocation: "inv", inputs: [] });
+	diagnostic(model(validKind, ...writes), "conflict", "/steps/0/events/2/action/at", address());
+});

@@ -166,3 +166,22 @@ test("the CLI and Remark resolve the same nested code nodes against the trusted 
 		assert.match(cli.err, /THL_DIGEST.*thl #0.*artifactSha256/);
 	});
 });
+
+test("check locates a malformed reviewed envelope alongside its MDX fence", () => {
+	fixture((root, save) => {
+		assert.equal(capture(root, ...materialize).status, 0);
+		const review = JSON.parse(readFileSync(join(root, "review.json"), "utf8"));
+		review.entries[0].review = "reviewed";
+		save("review.json", JSON.stringify(review));
+		const bad = JSON.parse(JSON.stringify(envelope));
+		bad.artifact.entities[0].origin = "undeclared";
+		save("model.json", JSON.stringify(bad, null, 2).replaceAll("\n", "\r\n"));
+		const direct = capture(root, "validate", "model.json");
+		const result = capture(root, ...check);
+		assert.equal(result.status, 1);
+		assert.equal(result.out, "");
+		assert.match(direct.err, /^THL_ARTIFACT_REFERENCE: model\.json:\d+:\d+: reference at "\/artifact\/entities\/0\/origin" UTF-16/);
+		assert.equal(result.err, direct.err.replace("model.json:", "docs/lesson.mdx:9:3 thl #0: model.json:"));
+		assert.doesNotMatch(result.err, /undeclared/);
+	});
+});

@@ -153,7 +153,7 @@ export function stateBuilder(a: Artifact, d: Declarations, { charge, expand }: C
 	const retired = new Set<Id>();
 	let previous: Boundary | undefined;
 
-	return function commit(index: number): Boundary {
+	return function commit(index: number, beforeWrites = new Map<Id, Cell>()): Boundary {
 		const path = index ? "/steps/" + (index - 1) : "/initialState";
 		const writes = new Map<Id, Write>();
 		const roots = new Map<Id, Edit>();
@@ -161,11 +161,11 @@ export function stateBuilder(a: Artifact, d: Declarations, { charge, expand }: C
 		if (index) a.steps[index - 1].events.forEach(({ id, action }, j) => {
 			const at = path + "/events/" + j + "/action";
 			if (action.type === "write") {
-				charge(1 + action.at.path.length, at);
+				charge(2 + action.at.path.length, at);
 				stage(roots, action, at + "/at");
 				// Rebuilding visits storage order. Reject invalid paths here in
 				// authored order, before a later edit can mask the failure.
-				requireWritePath(stored.get(action.at.entity)!, action.at.path, at + "/at", charge);
+				beforeWrites.set(id, requireWritePath(stored.get(action.at.entity)!, action.at.path, at + "/at", charge));
 				writes.set(id, action);
 			} else if (action.type === "topology") {
 				const { target, targetId } = action;

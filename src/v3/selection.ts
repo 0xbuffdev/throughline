@@ -83,7 +83,9 @@ function child(cell: Cell, path: Path, pointer: string, charge?: Charge, writing
 /** Check the pre-step storage, including inactive entities. A missing
  * ancestor blocks a write even when a read would propagate its status. */
 export function requireWritePath(root: Cell, path: Path, pointer: string, charge: Charge) {
-	if (child(root, path, pointer, charge, true).status === "absent") reject("reference", pointer);
+	const cell = child(root, path, pointer, charge, true);
+	if (cell.status === "absent") reject("reference", pointer);
+	return cell;
 }
 
 function rangeFits(base: QueryCell, target: RangeTarget): boolean {

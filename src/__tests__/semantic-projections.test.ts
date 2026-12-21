@@ -218,3 +218,48 @@ test("every native view and inspection agrees with all reference frames in rever
 		}
 	}
 });
+
+test("claim summaries disclose available and pending citations on forward and reverse seeks", () => {
+	const factorial = EXAMPLES.find(example => example.id === "factorial")!.artifact;
+	const total = factorial.claims!.find(c => c.id === "total")!;
+	const trace = compileTrusted({ ...factorial, claims: [
+		{ ...total, evidenceEventIds: [...total.evidenceEventIds].reverse() },
+		{ ...total, id: "uncited", evidenceEventIds: [] },
+	] });
+	for (const [frameIndex, available] of [[0, 0], [5, 1], [8, 5], [7, 3], [5, 1], [0, 0]]) {
+		const table = projectView(trace, { frameIndex, kind: "state-table" });
+		assert.equal(table.kind, "state-table");
+		const [summary, empty] = table.claims;
+		assert.equal(summary.review, "reviewed");
+		assert.equal(summary.citations, 5);
+		assert.equal(summary.pending, 5 - available);
+		assert.equal(summary.available, available);
+		assert.equal(summary.support, available === 5 ? "complete" : available ? "partial" : "pending");
+		assert.equal(empty.support, "none");
+		assert.equal(empty.available, 0);
+		assert.equal(empty.pending, 0);
+		assert.equal(JSON.stringify(summary).includes("factorialResult"), false);
+		const detail = projectInspection(trace, { frameIndex, claimId: "total",
+			...(frameIndex >= 5 ? { eventId: "return1" } : {}) });
+		assert.equal(detail.claim?.pending, summary.pending);
+		assert.equal(detail.claim?.evidence.length, available);
+		if (frameIndex >= 5) assert.deepEqual(detail.focused?.claims[0], summary);
+	}
+});
+
+test("claim summaries fit the projection budget when many claims cite the same events", () => {
+	const events = Array.from({ length: 100 }, (_, i) => phase("e" + i, "m" + i, "sent"));
+	const trace = compileTrusted({
+		...network(frame("first", "First", ...events.slice(0, 40)), frame("last", "Last", ...events.slice(40))),
+		claims: Array.from({ length: 1000 }, (_, i) => ({
+			id: "claim" + i, text: "A claim", kind: "explanation", originId: "author", review: "reviewed",
+			evidenceEventIds: events.map(e => e.id),
+		})),
+	});
+	const view = projectView(trace, { kind: "state-table", frameIndex: 1 });
+	assert.equal(view.kind, "state-table");
+	assert.equal(view.claims.length, 1000);
+	assert(view.claims.every(c => c.available === 40 && c.pending === 60));
+	const detail = projectInspection(trace, { frameIndex: 1, eventId: "e0" });
+	assert.deepEqual(detail.focused?.claims, view.claims);
+});

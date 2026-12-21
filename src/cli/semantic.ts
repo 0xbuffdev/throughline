@@ -4,7 +4,7 @@ import { TrustedFileError } from "../node/files";
 import { markdownFormat, scanMarkdownFences, type MarkdownFence } from "../node/markdown";
 import { SemanticRoot, WireFileError } from "../node/semantic";
 import { AuthoringError, resolveThlBody } from "../v3/authoring";
-import { category, describeIssue } from "../v3/diagnostic";
+import { category, describeError } from "../v3/diagnostic";
 import { SemanticError } from "../v3/issue";
 import {
 	argumentsOf, defaultIO, flag, keysOnly, ThroughlineCliError, usage, type Arguments, type CliIO,
@@ -21,9 +21,8 @@ const HELP = [
 function diagnostic(error: unknown, location = ""): string {
 	const where = location ? location + ": " : "";
 	if (error instanceof SemanticError) {
-		const file = error instanceof WireFileError ? error.file + error.point + ": " : "";
 		const label = error instanceof WireFileError && error.manifest ? "THL_MANIFEST" : category(error.issue.code);
-		return label + ": " + where + file + describeIssue(error.issue);
+		return label + ": " + where + describeError(error);
 	}
 	if (error instanceof AuthoringError) return error.code + ": " + where + (error.pointer || "invalid binding");
 	if (error instanceof ThroughlineCliError || error instanceof TrustedFileError ||

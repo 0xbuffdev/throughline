@@ -52,19 +52,27 @@ function selection(trace: CompiledTrace, p: Projection, request: InspectionReque
 
 /** Keep a claim's editorial status separate from the support visible so far.
  * Expand only a requested claim. An event may be cited by 1,000 claims. */
-export function claimSummary(c: Claim) {
+export function claimSummary(p: Projection, c: Claim, cursor: Index) {
+	const citations = c.evidenceEventIds.length;
+	const available = p.available(c.id, cursor);
+	const pending = citations - available;
+	const support: "none" | "pending" | "partial" | "complete" =
+		!citations ? "none" : !available ? "pending" : pending ? "partial" : "complete";
 	return Object.freeze({ id: c.id, text: c.text, kind: c.kind, review: c.review,
-		originId: c.originId, citations: c.evidenceEventIds.length });
+		originId: c.originId, citations, available, pending, support });
 }
 
 function support(p: Projection, c: Claim, cursor: Index) {
-	const visible = c.evidenceEventIds.filter(id => p.d.facts.get(id)!.index <= cursor);
-	return Object.freeze({ ...claimSummary(c), origin: p.d.origins.get(c.originId)!,
+	const visible = c.evidenceEventIds.filter(id => {
+		p.lookup();
+		return p.d.facts.get(id)!.index <= cursor;
+	});
+	return Object.freeze({ ...claimSummary(p, c, cursor), origin: p.d.origins.get(c.originId)!,
 		ref: p.at("@initial", { kind: "claim", id: c.id }),
-		evidence: Object.freeze(visible.map(p.event)), pending: c.evidenceEventIds.length - visible.length });
+		evidence: Object.freeze(visible.map(p.event)) });
 }
 
-function focus(trace: CompiledTrace, p: Projection, fact: Fact) {
+function focus(trace: CompiledTrace, p: Projection, fact: Fact, cursor: Index) {
 	const evidence = p.event(fact.id);
 	const frame = evidence.ref.occurrence.frame;
 	const { action } = fact;
@@ -87,7 +95,7 @@ function focus(trace: CompiledTrace, p: Projection, fact: Fact) {
 		dependencies: Object.freeze(trace.dependenciesOf(fact.id).map(f => p.event(f.id))),
 		causes: Object.freeze(causal.dependencies.map(f => p.event(f.id))),
 		causality: causal.status, explanation: causal.explanation,
-		claims: Object.freeze(trace.claimsForEvent(fact.id).map(claimSummary)),
+		claims: Object.freeze(trace.claimsForEvent(fact.id).map(c => claimSummary(p, c, cursor))),
 	});
 }
 
@@ -117,7 +125,7 @@ export function projectInspection(trace: CompiledTrace, input: InspectionRequest
 		label: step?.label ?? "Initial state", note: step?.note, time: step?.time,
 		state: Object.freeze(state), changes, selected,
 		stepEvidence: Object.freeze((step?.events ?? []).map(f => p.event(f.id))),
-		focused: event && focus(trace, p, event.fact),
+		focused: event && focus(trace, p, event.fact, frameIndex),
 		claim: claim && support(p, claim, frameIndex),
 		relation: relation && Object.freeze({
 			relation, ref: p.at(frame, { kind: "relation", id: relation.id }),

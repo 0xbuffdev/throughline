@@ -131,3 +131,36 @@ test("budget counts the complete envelope independently for loaded and canonical
 			e instanceof AuthoringError && e.message === "THL_LOADER");
 	});
 });
+
+test("reviewed envelopes retain the same file, coordinates and UTF-16 span as direct validation", () => {
+	fixture((root, path) => {
+		root.materialize(document, 0, prompt, model, manifest);
+		const review = JSON.parse(root.read(manifest));
+		review.entries[0].review = "reviewed";
+		writeFileSync(path(manifest), JSON.stringify(review));
+		const host = root.reviewedHost(manifest);
+		const bad = JSON.parse(JSON.stringify(envelope));
+		bad.artifact.entities[0].origin = "undeclared";
+		const source = JSON.stringify(bad, null, 2).replaceAll("\n", "\r\n");
+		writeFileSync(path(model), source);
+		const start = source.indexOf('"undeclared"');
+		const point = ":" + source.slice(0, start).split("\n").length + ":" + (start - source.lastIndexOf("\n", start));
+		let loads = 0;
+		const context = { ...host, document, ordinal: 0, loadDocument(file: string) {
+			loads++;
+			return host.loadDocument(file);
+		} };
+		for (const read of [() => root.validate(model), () => resolveThlBody(prompt, context)]) {
+			assert.throws(read, (error: unknown) => {
+				assert.ok(error instanceof WireFileError);
+				assert.equal(error.file, model);
+				assert.equal(error.point, point);
+				assert.equal(error.issue.pointer, "/artifact/entities/0/origin");
+				assert.equal(error.issue.start, start);
+				assert.equal(source.slice(start, error.issue.end), '"undeclared"');
+				return true;
+			});
+		}
+		assert.equal(loads, 1);
+	});
+});

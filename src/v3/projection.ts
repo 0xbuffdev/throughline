@@ -3,12 +3,14 @@ import type { CompiledTrace } from "./inspection";
 import { reject } from "./issue";
 import type { Digest, Fact, FrameId, Id, Occurrence, Origin, Span, Target } from "./model";
 
+type CountCitations = (id: Id, cursor: number, lookup: () => void) => number;
+
 /** Only the completed compiler registers traces. Never invoke methods on a
  * structural lookalike, even when it carries a real artifact or digest. */
-const registry = new WeakMap<CompiledTrace, Declarations>();
+const registry = new WeakMap<CompiledTrace, { d: Declarations; availableCitations: CountCitations }>();
 
-export function registerTrace(trace: CompiledTrace, declarations: Declarations) {
-	registry.set(trace, declarations);
+export function registerTrace(trace: CompiledTrace, d: Declarations, availableCitations: CountCitations) {
+	registry.set(trace, { d, availableCitations });
 }
 
 export type Ref = {
@@ -26,7 +28,7 @@ export type Evidence = {
 };
 
 export function projection(trace: CompiledTrace) {
-	const d = registry.get(trace) ?? reject("reference", "/trace");
+	const { d, availableCitations } = registry.get(trace) ?? reject("reference", "/trace");
 	const digest = trace.sha256;
 	let remaining = 50_000;
 	function lookup() {
@@ -60,7 +62,10 @@ export function projection(trace: CompiledTrace) {
 		return Object.freeze({ ref: at("@initial", { kind: "source", span }),
 			document, text: document.text.slice(span.start, span.end) });
 	}
-	return { d, lookup, ref, at, event, source };
+	function available(id: Id, cursor: number) {
+		return availableCitations(id, cursor, lookup);
+	}
+	return { d, lookup, ref, at, event, source, available };
 }
 
 export type Projection = ReturnType<typeof projection>;
