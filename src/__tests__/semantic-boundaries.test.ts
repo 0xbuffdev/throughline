@@ -329,7 +329,15 @@ for (const kind of ["record", "sparse"]) {
 			entities: [{ ...artifact().entities[0], initiallyPresent: false }],
 			initialState: [{ entity: "x", value: known(data) }],
 		});
-		assert.equal(compile(model(100)).frameCount, 101);
-		assert.throws(() => compile(model(1000)), fails("limit"));
+		// Each additional edit includes a full rebuild and the history
+		// indexes. Sparse lookup also visits the binary-search path.
+		const last = kind === "record" ? 884 : 883;
+		assert.equal(compile(model(last)).frameCount, last + 1);
+		assert.throws(() => compile(model(last + 1)), (error: unknown) => {
+			assert.ok(error instanceof SemanticError);
+			assert.equal(error.issue.code, "limit");
+			assert.match(error.issue.pointer, /^\/steps\/\d+\/events\/0/);
+			return true;
+		});
 	});
 }

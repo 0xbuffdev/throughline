@@ -68,8 +68,8 @@ export class PathIndex<T> {
 		this.charge = charge;
 	}
 
-	add(at: Address, value: T, range?: RangeTarget) {
-		this.charge(2 + at.path.length * 3, "/steps");
+	add(at: Address, value: T, pointer: string, range?: RangeTarget) {
+		this.charge(2 + at.path.length * 3, pointer);
 		let node = this.roots.get(at.entity);
 		if (!node) {
 			node = new Branch<T>();

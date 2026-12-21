@@ -170,7 +170,7 @@ function replay(artifact: Artifact, canonical: string): CompiledTrace {
 				up.set(id, incoming);
 				down.set(source, outgoing);
 			}
-			event.links?.forEach((l, k) => link(l.kind, l.event, base + "/links/" + k, false));
+			const consumed: { source: Id; pointer: string }[] = [];
 			function capture(at: Occurrence, pointer: string): Cell {
 				const index = requireId(d.frames, at.frame, pointer + "/frame");
 				if (index >= i + 1) reject("occurrence", pointer + "/frame", at);
@@ -179,7 +179,10 @@ function replay(artifact: Artifact, canonical: string): CompiledTrace {
 				expand(value, pointer);
 				const t = at.target;
 				const source = t.kind === "pin" ? t.event : t.kind === "event" ? t.id : at.producer;
-				if (source !== undefined) link("data", source, pointer, true);
+				if (source !== undefined) {
+					charge(3, pointer);
+					consumed.push({ source, pointer });
+				}
 				return value;
 			}
 
@@ -252,6 +255,10 @@ function replay(artifact: Artifact, canonical: string): CompiledTrace {
 						reject("occurrence", path + "/output/value", action.via);
 					break;
 			}
+			// Validate action before links in canonical key order. Index declared
+			// links first, then exact consumptions in their original operand order.
+			event.links?.forEach((l, k) => link(l.kind, l.event, base + "/links/" + k, false));
+			for (const { source, pointer } of consumed) link("data", source, pointer, true);
 		}
 		if (!current || failure) throw failure;
 		previous = current;

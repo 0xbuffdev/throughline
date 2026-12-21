@@ -3,7 +3,7 @@ import { reject } from "./issue";
 import { requireId, type Declarations } from "./declarations";
 import type { Address, Artifact, Cell, Id, Path, Pointer, Segment, Write } from "./model";
 import type { Snapshot } from "./selection";
-import { indexFields, selectionAt } from "./selection";
+import { indexFields, requireWritePath, selectionAt, withUpdatedFields } from "./selection";
 
 type Edit = { children: Map<Segment, Edit>; value?: Cell; path: string };
 
@@ -50,7 +50,7 @@ function apply(cell: Cell, node: Edit, charge: Charge, sources: Declarations["ow
 			const next = edit(key, cell);
 			return next === cell ? entry : Object.freeze({ key, cell: next });
 		}));
-		result = { ...cell, value: Object.freeze({ ...value, fields }) };
+		result = { ...cell, value: withUpdatedFields(value, fields) };
 	} else if (value.kind === "sparse") {
 		charge(3 * value.entries.length, node.path);
 		const entries = Object.freeze(value.entries.map(entry => {
@@ -163,6 +163,9 @@ export function stateBuilder(a: Artifact, d: Declarations, { charge, expand }: C
 			if (action.type === "write") {
 				charge(1 + action.at.path.length, at);
 				stage(roots, action, at + "/at");
+				// Rebuilding visits storage order. Reject invalid paths here in
+				// authored order, before a later edit can mask the failure.
+				requireWritePath(stored.get(action.at.entity)!, action.at.path, at + "/at", charge);
 				writes.set(id, action);
 			} else if (action.type === "topology") {
 				const { target, targetId } = action;

@@ -45,8 +45,9 @@ export function timeline(
 		if (!Number.isSafeInteger(index) || Object.is(index, -0) || index < 0 || index >= keys.length) reject("reference", "/frameIndex");
 		return keys[index];
 	}
-	function valueAt(index: number, entity: Id, path: Path = []) {
-		return selectionAt(frames, { frame: frame(index), target: { kind: "cell", at: { entity, path } } });
+	function valueAt(index: number, entity: Id, path: Path = [], pointer?: string) {
+		return selectionAt(frames, { frame: frame(index), target: { kind: "cell", at: { entity, path } } },
+			pointer, pointer === undefined ? undefined : charge);
 	}
 	function presence(index: number, target: "entity" | "relation", id: Id) {
 		const state = frames.get(keys[index])!;
@@ -54,15 +55,16 @@ export function timeline(
 	}
 
 	for (const [i, step] of a.steps.entries()) {
-		for (const { id, originId, action } of step.events) {
+		for (const [j, { id, originId, action }] of step.events.entries()) {
 			if (action.type !== "write" && action.type !== "topology") continue;
 			const base = { frameId: step.id, frameIndex: i + 1, stepId: step.id, eventId: id, originId };
-			charge(2, "/steps/" + i);
+			const pointer = "/steps/" + i + "/events/" + j + "/action";
+			charge(2, pointer);
 			if (action.type === "write") {
 				const { entity, path } = action.at;
 				const entry: WriteChange = Object.freeze({ ...base, kind: "write", entityId: entity, path,
-					before: valueAt(i, entity, path), after: valueAt(i + 1, entity, path) });
-				writes.add(action.at, entry);
+					before: valueAt(i, entity, path, pointer), after: valueAt(i + 1, entity, path, pointer) });
+				writes.add(action.at, entry, pointer);
 				order.set(id, changes.length);
 				changes.push(entry);
 			} else {

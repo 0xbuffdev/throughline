@@ -25,6 +25,8 @@ export function page<T>(rows: readonly T[], offset: number) {
 export function evidenceIndex(
 	a: Artifact, d: Declarations, frames: ReadonlyMap<FrameId, Boundary>, charge: Charge,
 ) {
+	// Attribute index work to the artifact, step or event that requested it.
+	let pointer = "";
 	const storage = new PathIndex<Occurrence>(charge);
 	const sources = new Map<Id, Intervals<Occurrence>>();
 	const byEntity = new Map<Id, Fact[]>();
@@ -36,20 +38,20 @@ export function evidenceIndex(
 	function append<T>(map: Map<Id, T[]>, id: Id, item: T) {
 		const rows = map.get(id) ?? [];
 		if (rows.at(-1) === item) return;
-		charge(1, "");
+		charge(1, pointer);
 		rows.push(item);
 		map.set(id, rows);
 	}
 	function source(span: Span | undefined, occurrence: Occurrence) {
 		if (!span) return;
-		charge(1, "/sources");
+		charge(1, pointer);
 		const entries = sources.get(span.doc) ?? new Intervals<Occurrence>();
 		entries.add(span.start, span.end, occurrence);
 		sources.set(span.doc, entries);
 	}
 	function declare(kind: NamedTarget["kind"], id: Id, span?: Span) {
 		const initial = row("@initial", { kind, id });
-		charge(1, "");
+		charge(1, pointer);
 		order.set(initial, order.size);
 		append(named, kind + "/" + id, initial);
 		source(span, initial);
@@ -77,9 +79,9 @@ export function evidenceIndex(
 		let index = endpoints.get(frame);
 		if (!index) {
 			index = new PathIndex<Id>(charge);
-			for (const [id, at] of state.owners) index.add(at, id);
+			for (const [id, at] of state.owners) index.add(at, id, pointer);
 			for (const [id, sites] of state.references)
-				for (const site of sites) index.add(site.from, id);
+				for (const site of sites) index.add(site.from, id, pointer);
 			endpoints.set(frame, index);
 		}
 		return index;
@@ -96,17 +98,21 @@ export function evidenceIndex(
 			}
 		}
 	}
+	pointer = "/initialState";
 	addresses("@initial");
 	let prior = "@initial";
-	for (const step of a.steps) {
+	for (const [i, step] of a.steps.entries()) {
+		const stepPath = "/steps/" + i;
+		pointer = stepPath;
 		const frame = step.id;
 		const chapter = d.chapters.get(frame);
 		append(named, "step/" + frame, row(frame, { kind: "step", id: frame }));
 		if (chapter) append(named, "chapter/" + chapter.id, row(frame, { kind: "step", id: frame }));
-		for (const fact of step.events) {
+		for (const [j, fact] of step.events.entries()) {
+			pointer = stepPath + "/events/" + j;
 			const { id, action } = fact;
 			const event = row(frame, { kind: "event", id });
-			charge(1, "/steps");
+			charge(1, pointer);
 			order.set(event, order.size);
 			const associate = (key: string) => append(named, key, event);
 			const identity = (id: Id) => associate("identity/" + id);
@@ -121,8 +127,8 @@ export function evidenceIndex(
 			}
 			function record(at: Address, when: FrameId, range?: RangeTarget, changes = false) {
 				entity(at.entity);
-				storage.add(at, event, range);
-				const visit = () => charge(1, "/steps");
+				storage.add(at, event, pointer, range);
+				const visit = () => charge(1, pointer);
 				locations(when)?.visit(at, identity, range, visit);
 				if (changes) locations(prior)?.visit(at, identity, range, visit);
 			}
@@ -180,6 +186,7 @@ export function evidenceIndex(
 				}
 			}
 		}
+		pointer = stepPath;
 		addresses(frame);
 		prior = frame;
 	}

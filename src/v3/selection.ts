@@ -18,10 +18,11 @@ export type Snapshots = ReadonlyMap<FrameId, Snapshot>;
 
 const ABSENT = Object.freeze({ status: "absent" as const });
 
-function lowerBound(entries: readonly SparseEntry[], index: number): number {
+function lowerBound(entries: readonly SparseEntry[], index: number, pointer: string, charge?: Charge): number {
 	let lo = 0;
 	let hi = entries.length;
 	while (lo < hi) {
+		charge?.(2, pointer); // array slot and stored index
 		const mid = Math.floor((lo + hi) / 2);
 		if (entries[mid].index < index) lo = mid + 1;
 		else hi = mid;
@@ -29,34 +30,46 @@ function lowerBound(entries: readonly SparseEntry[], index: number): number {
 	return lo;
 }
 
-const fieldIndex = new WeakMap<object, ReadonlyMap<string, Cell>>();
+const fieldIndex = new WeakMap<RecordValue, ReadonlyMap<string, number>>();
 
-/** Build a live record's index when its snapshot is charged. Structural
- * sharing then reuses the same lookup table on subsequent boundaries. */
-export function indexFields(value: RecordValue, pointer: string, charge?: Charge): ReadonlyMap<string, Cell> {
+/** Index positions, never cell values. Replacing children cannot reorder
+ * their record, so later snapshots can safely reuse this index. */
+export function indexFields(value: RecordValue, pointer: string, charge?: Charge): ReadonlyMap<string, number> {
 	const existing = fieldIndex.get(value);
 	if (existing) return existing;
-	charge?.(value.fields.length, pointer);
-	const fields = new Map<string, Cell>();
-	for (const entry of value.fields) fields.set(entry.key, entry.cell);
+	charge?.(3 * value.fields.length, pointer); // slot, key and index entry
+	const fields = new Map<string, number>();
+	value.fields.forEach((entry, i) => fields.set(entry.key, i));
 	if (Object.isFrozen(value)) fieldIndex.set(value, fields);
 	return fields;
 }
 
-function child(cell: Cell, path: Path, pointer: string, charge?: Charge): QueryCell {
+/** Only for a rebuild of the same record with identical keys and positions. */
+export function withUpdatedFields(previous: RecordValue, fields: RecordValue["fields"]): RecordValue {
+	const value = Object.freeze({ ...previous, fields });
+	const positions = fieldIndex.get(previous);
+	if (positions) fieldIndex.set(value, positions);
+	return value;
+}
+
+function child(cell: Cell, path: Path, pointer: string, charge?: Charge, writing = false): QueryCell {
 	for (const key of path) {
-		if (cell.status !== "known") return cell;
+		charge?.(3, pointer); // segment, status and content
+		if (cell.status !== "known") return writing ? ABSENT : cell;
 		const value: Content = cell.value;
 		if (value === null || typeof value !== "object") return ABSENT;
 		if (value.kind === "record" && typeof key === "string") {
+			charge?.(3, pointer); // position, field and child
 			const field = indexFields(value, pointer, charge).get(key);
-			if (!field) return ABSENT;
-			cell = field;
+			if (field === undefined) return ABSENT;
+			cell = value.fields[field].cell;
 		} else if (value.kind === "list" && typeof key === "number") {
+			charge?.(1, pointer);
 			if (key >= value.items.length) return ABSENT;
 			cell = value.items[key];
 		} else if (value.kind === "sparse" && typeof key === "number") {
-			const entry = value.entries[lowerBound(value.entries, key)];
+			charge?.(3, pointer);
+			const entry = value.entries[lowerBound(value.entries, key, pointer, charge)];
 			if (!entry || entry.index !== key) return ABSENT;
 			cell = entry.cell;
 		} else {
@@ -65,6 +78,12 @@ function child(cell: Cell, path: Path, pointer: string, charge?: Charge): QueryC
 		}
 	}
 	return cell;
+}
+
+/** Check the pre-step storage, including inactive entities. A missing
+ * ancestor blocks a write even when a read would propagate its status. */
+export function requireWritePath(root: Cell, path: Path, pointer: string, charge: Charge) {
+	if (child(root, path, pointer, charge, true).status === "absent") reject("reference", pointer);
 }
 
 function rangeFits(base: QueryCell, target: RangeTarget): boolean {
@@ -99,7 +118,7 @@ function rangeValue(base: QueryCell, target: RangeTarget, pointer: string, charg
 		}
 		case "sparse": {
 			const entries: SparseEntry[] = [];
-			for (let i = lowerBound(value.entries, start); i < value.entries.length; i++) {
+			for (let i = lowerBound(value.entries, start, pointer, charge); i < value.entries.length; i++) {
 				const { index, cell } = value.entries[i];
 				if (index - start >= count) break;
 				charge?.(3, pointer);

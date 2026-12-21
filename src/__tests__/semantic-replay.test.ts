@@ -444,3 +444,37 @@ test("earlier reads, conflicting writes and invocation failures retain authored 
 	diagnostic(model(read, call), "occurrence", "/steps/0/events/0/action/value", known(7));
 	assert.throws(() => compile(model(call, read)), issue("identity", "/steps/0/events/0/action"));
 });
+
+test("write paths fail in event order even when storage order differs or a later write conflicts", () => {
+	const seed = list(known(1), known(2));
+	const first = fact("first", write(known(3), 1, "missing"));
+	for (const later of [write(known(4), 0, "missing"), write(known(4), 1), write(known(4))]) {
+		const input = artifact(seed, step("edit", first, fact("later", later)));
+		diagnostic(input, "reference", "/steps/0/events/0/action/at", address(1, "missing"));
+	}
+	for (const status of ["unknown", "uncomputed"]) {
+		const input = artifact(list({ status }), step("edit", fact("bad", write(known(4), 0, 1))));
+		diagnostic(input, "reference", "/steps/0/events/0/action/at", address(0, 1));
+	}
+});
+
+test("an action mismatch precedes an invalid same-event link without changing dependency order", () => {
+	const read = { ...fact("bad", { type: "read", from: cell("@initial"), value: known(7) }),
+		links: [{ event: "bad", kind: "order" }] };
+	diagnostic(artifact(known(0), step("s", read)), "occurrence", "/steps/0/events/0/action/value", known(7));
+	const correct = { ...read, action: { type: "read", from: cell("@initial"), value: known(0) } };
+	diagnostic(artifact(known(0), step("s", correct)), "order", "/steps/0/events/0/links/0", read.links[0]);
+});
+
+test("a shared field index never shares stale values or crosses a whole-record replacement", () => {
+	const record = (keys: string[], n: number) => known({ kind: "record",
+		fields: keys.map((key, i) => ({ key, cell: known(n + i) })) });
+	const trace = compile(artifact(record(["a", "b"], 1),
+		step("edit", fact("change", write(known(3), "a"))),
+		step("replace", fact("swap", write(record(["b", "a"], 4)))),
+		step("again", fact("final", write(known(6), "b")))));
+	for (const [i, a, b] of [[3, 5, 6], [0, 1, 2], [2, 5, 4], [1, 3, 2]]) {
+		assert.deepEqual({ ...trace.valueAt(i, "x", ["a"]) }, { status: "known", value: a });
+		assert.deepEqual({ ...trace.valueAt(i, "x", ["b"]) }, { status: "known", value: b });
+	}
+});
