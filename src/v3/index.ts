@@ -23,3 +23,7 @@ export function compileDocument(bytes: Uint8Array): CompiledDocument {
 export function resolveThlBody(body: string, host?: Host): CompiledDocument {
 	return resolve(body, host);
 }
+
+export { projectInspection, type InspectionRequest, type InspectionView } from "./inspect";
+export { projectView, type ViewRequest, type ViewDescriptor } from "./views";
+export type { Evidence, Ref } from "./projection";

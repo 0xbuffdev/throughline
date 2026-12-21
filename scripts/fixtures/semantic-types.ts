@@ -1,7 +1,7 @@
 import {
-	ARTIFACT_SCHEMA_VERSION, compileBytes, compileDocument, compileTrusted, parseManifest, resolveThlBody,
+	ARTIFACT_SCHEMA_VERSION, compileBytes, compileDocument, compileTrusted, parseManifest, projectInspection, projectView, resolveThlBody,
 	type Artifact, type CompiledDocument, type CompiledTrace, type Inspection, type Occurrence,
-	type Page, type QueryCell, type StateChange,
+	type InspectionView, type Page, type QueryCell, type Ref, type StateChange, type ViewDescriptor,
 } from "@0xbuff/throughline";
 import { EXAMPLES } from "@0xbuff/throughline/examples";
 import { createNodeThroughlineHost } from "@0xbuff/throughline/node";
@@ -17,6 +17,17 @@ const target = { kind: "cell", at: { entity: "result", path: [] } } as const;
 const value: QueryCell = inspection.valueOf({ frame, target });
 const occurrences: Page<Occurrence> = inspection.occurrences(target, 0);
 const changes: readonly StateChange[] = inspection.diff(0, inspection.frameCount - 1);
+const detail: InspectionView = projectInspection(trace, { frameIndex: 0, target });
+const view: ViewDescriptor = projectView(trace, { frameIndex: 0 });
+if (view.kind === "graph") {
+	const ref: Ref = view.nodes[0].ref;
+	// @ts-expect-error Native projections retain the artifact binding.
+	ref.artifactSha256 = "other";
+}
+if (detail.selected?.current.status === "pending") {
+	// @ts-expect-error A pending result cannot expose future evidence.
+	detail.selected.current.value;
+}
 const document: CompiledDocument = compileDocument(encoded);
 const host = createNodeThroughlineHost({ root: ".", manifestPath: "review.json" });
 remarkThroughline({ ...host, mode: "mdx" });

@@ -267,7 +267,10 @@ export function declarations(a: Artifact) {
 		requireId(origins, t.origin, "/terms/" + i + "/origin");
 		span(t.source, "/terms/" + i + "/source");
 	});
-	return { entities, relations, facts, frames, chapters, ports, identities, ownerSources, groups, span, verifyDigests };
+	return {
+		entities, relations, facts, frames, chapters, ports, identities, ownerSources, groups, span, verifyDigests,
+		origins, sources, terms, hasMessages: messageRelations.size > 0,
+	};
 }
 
 export type Declarations = ReturnType<typeof declarations>;

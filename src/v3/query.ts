@@ -84,3 +84,35 @@ function copy(rule: string, input: unknown, at: string): unknown {
 
 export const queryTarget = (input: Target) => copy("Target", input, "/target") as Target;
 export const queryOccurrence = (input: Occurrence) => copy("Occurrence", input, "") as Occurrence;
+
+/** Read flat projection options from own data properties only. Nested
+ * targets and paths still pass through the closed query grammar. */
+export function options<T extends object>(input: T, fields: readonly (keyof T)[]): T {
+	if (!input || typeof input !== "object" || Array.isArray(input)) reject("reference", "/request");
+	const proto = Object.getPrototypeOf(input);
+	if (proto !== Object.prototype && proto !== null) reject("unsafe", "/request");
+	const result = Object.create(null);
+	for (const key of Reflect.ownKeys(input)) {
+		if (typeof key !== "string") reject("unsafe", "/request");
+		const path = "/" + escapeKey(key);
+		if (!fields.includes(key as keyof T)) reject("reference", path);
+		result[key] = member(input, key, path);
+	}
+	return result;
+}
+
+export function idSet(input: unknown, known: ReadonlyMap<string, unknown>, path: string) {
+	const ids = new Set<string>();
+	if (input === undefined) return ids;
+	if (!Array.isArray(input) || input.length > known.size) reject("reference", path);
+	if (Object.getPrototypeOf(input) !== Array.prototype || Reflect.ownKeys(input).length !== input.length + 1)
+		reject("unsafe", path);
+	for (let i = 0; i < input.length; i++) {
+		const at = path + "/" + i;
+		const id = member(input, String(i), at);
+		if (typeof id !== "string" || !known.has(id)) reject("reference", at);
+		if (ids.has(id)) reject("duplicate", at);
+		ids.add(id);
+	}
+	return ids;
+}

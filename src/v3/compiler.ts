@@ -13,6 +13,7 @@ import type {
 } from "./model";
 import { invocationTracker, verifyWrite } from "./lifecycle";
 import { verifyCheck } from "./numeric";
+import { registerTrace } from "./projection";
 import { queryOccurrence } from "./query";
 import { selectionAt } from "./selection";
 import { artifactShape } from "./shape";
@@ -267,7 +268,7 @@ function replay(artifact: Artifact, canonical: string): CompiledTrace {
 	const states = timeline(artifact, d, frames, charge);
 	d.verifyDigests();
 
-	return Object.freeze({
+	const trace: CompiledTrace = Object.freeze({
 		artifact,
 		...history,
 		eventById: fact,
@@ -314,4 +315,6 @@ function replay(artifact: Artifact, canonical: string): CompiledTrace {
 			return page((direction === "up" ? up : down).get(id) ?? [], offset);
 		},
 	});
+	registerTrace(trace, d);
+	return trace;
 }

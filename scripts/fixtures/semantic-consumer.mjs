@@ -14,7 +14,8 @@ const guard = registerHooks({
 });
 const api = await import("@0xbuff/throughline");
 guard.deregister();
-const { compileBytes, compileTrusted, compileDocument, SemanticError, parseManifest, resolveThlBody } = api;
+const { compileBytes, compileTrusted, compileDocument, SemanticError, parseManifest, resolveThlBody,
+	projectInspection, projectView } = api;
 assert.equal(api.ARTIFACT_SCHEMA_VERSION, 3);
 await assert.rejects(import("@0xbuff/throughline/v2"), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" });
 const { EXAMPLES } = await import("@0xbuff/throughline/examples");
@@ -32,6 +33,18 @@ for (const { artifact, questions } of EXAMPLES) {
 	for (let i = trace.frameCount - 1; i >= 0; i--) {
 		assert.equal(trace.frameIndexOf(trace.frameIdAt(i)), i);
 		assert.deepEqual(roundTrip.stateAt(i), trace.stateAt(i));
+		const inspection = projectInspection(trace, { frameIndex: i });
+		const table = projectView(roundTrip, { frameIndex: i, kind: "state-table" });
+		assert.deepEqual(table.rows.map(r => r.cell), inspection.state.map(r => r.after));
+		assert.deepEqual(table.events.items, inspection.stepEvidence);
+		const graph = projectView(trace, { frameIndex: i, kind: "graph" });
+		assert.deepEqual(graph.nodes.map(row => row.entity.id), trace.stateAt(i).presentEntityIds);
+		assert.deepEqual(graph.edges.map(row => row.relation.id), trace.stateAt(i).presentRelationIds);
+		const sequence = projectView(trace, { frameIndex: i, kind: "sequence" });
+		if (sequence.kind === "sequence") {
+			const events = artifact.steps.slice(0, i).flatMap(step => step.events);
+			assert.deepEqual(sequence.events.items.map(row => row.evidence.event.id), events.map(e => e.id));
+		}
 		frames++;
 	}
 	for (const q of questions) for (const id of q.evidenceEventIds)
@@ -69,6 +82,12 @@ assert.equal(trace.links("save", "up", 0).items[0].kind, "data");
 assert.equal(trace.causalEvidenceOf("save").status, "unmodeled");
 assert.equal(trace.diff(0, 2).length, 1);
 assert.equal(trace.history("volume")[0].eventId, "save");
+const inspected = projectInspection(trace, { frameIndex: 2, eventId: "sum", target });
+assert.equal(inspected.focused.inputs[0].from.occurrence.frame, "@initial");
+assert.equal(inspected.focused.inputs[0].value.value.coefficient, "12");
+assert.equal(inspected.selected.current.value.value.coefficient, "15");
+assert.equal(inspected.focused.output.pin.artifactSha256, trace.sha256);
+assert.throws(() => projectInspection({ ...trace }, { frameIndex: 2 }), SemanticError);
 const invalid = structuredClone(artifact);
 invalid.steps[0].events[0].action.output.value = amount(16);
 assert.throws(() => compileTrusted(invalid), SemanticError);
