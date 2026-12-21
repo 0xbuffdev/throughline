@@ -28,6 +28,20 @@ The checkout provider's starting state belongs to the simulated scenario.
 Its handling of repeated payment keys is an assumption of that example.
 The timeout alone cannot tell the worker what happened to the first reply.
 
+## Tracing individual operations
+
+The four [operation examples](../src/reference/semantic/witnesses) add
+intermediate evidence without changing the historical lesson timelines.
+Run `pnpm exec vitest run src/__tests__/semantic-witnesses.test.ts` to
+check the inputs, producers and results after serialization and replay.
+
+| Example | Follow the evidence |
+| --- | --- |
+| Addition | `sumBit2` reads the XOR output from `pair2` and the carry written by `carryWrite1` at `store1`. The model supplies gate outputs. The test checks the truth table for all eight input triples. |
+| Factorial | For 3!, `product3` reads the argument saved at `enter3` and the return pin from `exit2`. The child has left the stack, but its historical result remains available. |
+| Bindings | Two bindings refer to the same owner before a mutable binding switches to an independent copy. The constant assignment is denied. Scope exits remove direct references and retire both owners. |
+| Matrix multiplication | For [1, 2, 3] times [4, 5, 6] as a column, the checked products are 4, 10 and 18. The partial sums are 4, 14 and 32. The destination stays uncomputed until `write00` consumes the last sum. |
+
 ## How to read a reference
 
 A reference pairs **one typed VisualArtifact** with a static explanation,
