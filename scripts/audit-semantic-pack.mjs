@@ -9,13 +9,14 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const scratch = mkdtempSync(join(tmpdir(), "throughline-semantic-"));
 const pkg = join(scratch, "package");
 const consumer = join(scratch, "consumer");
-const run = (command, args, cwd) => execFileSync(command, args, { cwd, stdio: "inherit", timeout: 180_000 });
+const run = (command, args, cwd, env = process.env) =>
+	execFileSync(command, args, { cwd, env, stdio: "inherit", timeout: 180_000 });
 const read = file => JSON.parse(readFileSync(file, "utf8"));
 
 try {
 	// Build all entry points in one pass. A reviewed manifest must be recognized
 	// across root, Node and Remark imports without exporting any registry.
-	run("pnpm", ["exec", "tsdown", "--config", "scripts/tsdown.semantic.ts"], root);
+	run("pnpm", ["exec", "tsdown"], root, { ...process.env, THL_AUDIT_SCHEMA_3: "1" });
 	mkdirSync(pkg);
 	mkdirSync(consumer);
 	const dist = join(pkg, "dist");
