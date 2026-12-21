@@ -34,7 +34,7 @@ function selection(trace: CompiledTrace, p: Projection, request: InspectionReque
 	if (target === undefined) return;
 	const t = queryTarget(target);
 	if (t.kind === "event" || t.kind === "pin") {
-		const own = trace.frameOfEvent(t.kind === "event" ? t.id : t.event);
+		const own = trace.frameOfEvent(t.kind === "pin" ? t.event : t.id);
 		return Object.freeze({ mode: "event" as const, current: read(trace, p, { target: t, frame: own }, frameIndex) });
 	}
 	const current = read(trace, p, { target: t, frame }, frameIndex);
