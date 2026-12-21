@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { compile, compileAst } from "../domains/registry.js";
-import { compileProgram, validateProgram } from "../compiler.js";
-import { ProgramError } from "../model.js";
-import type { Program } from "../model.js";
+import { compile, compileAst } from "../domains/registry";
+import { compileProgram, validateProgram } from "../compiler";
+import { ProgramError } from "../model";
+import type { Program } from "../model";
 
 const program = (value: unknown) => ({
 	version: 1 as const,

@@ -8,8 +8,8 @@
 import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
-import { normalizeThlBody, ThroughlineAuthoringError } from "../v2/authoring.js";
-import { AUTHORING_LIMITS } from "../v2/authoring-limits.js";
+import { normalizeThlBody, ThroughlineAuthoringError } from "../host/authoring";
+import { AUTHORING_LIMITS } from "../host/limits";
 
 export type MarkdownFence = Readonly<{
 	lang: string | null;

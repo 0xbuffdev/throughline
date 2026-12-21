@@ -29,6 +29,58 @@ thl source (strict JSON or reviewed prose sidecar)
 
 There is **one canonical artifact**. Graph, sequence, state-table, inspector, captions and comprehension text present that artifact; they do not supply alternative transition systems. Every meaningful result must be traceable to declared source events.
 
+## Schema 3 projections under review
+
+The [private test archive](cli.md#test-the-schema-3-package-from-source)
+contains the schema 3 read APIs. The regular package still uses the
+schema 2 entry points above. No schema conversion runs between them.
+
+Pass the same compiled trace and frame index to `projectView` and
+`projectInspection`. Neither changes the cursor or recomputes a result.
+For an artifact without a plan, the first available hint wins in ascending
+priority, with ties settled in declaration order. The default is the
+state table. If an explicit view lacks the required evidence, the table
+includes a diagnostic.
+
+- State includes absent entities, exact cells, source documents, terms
+  and editorial claim summaries.
+- Graph shows present entities and relations. Collapsing a group preserves
+  its declared members, hidden evidence and individual parallel links.
+  A sent event is the only evidence of sending.
+- Sequence includes events through the selected step in authored order.
+  A receipt and a send in one atomic step do not establish physical order.
+  Each message lists its recorded phase counts and remaining gaps.
+
+The event window contains up to 128 entries. Pass `events.next` as
+`eventOffset` until it is null. The window covers the current step in
+State and Graph and the visible history in Sequence.
+
+For inspection, use `eventId` for a committed operation, `relationId` for
+message phases and `claimId` to expand one claim's supporting events.
+The claim's pending count excludes those later events from the evidence
+shown. Only an explicit cause link establishes an authored causal claim.
+A captured input carries its own frame and producer when supplied.
+
+```ts
+const live = projectInspection(trace, {
+  frameIndex,
+  target: { kind: "cell", at: { entity: "volume", path: [] } },
+});
+const initial = projectInspection(trace, {
+  frameIndex,
+  pinned: {
+    frame: "@initial",
+    target: { kind: "cell", at: { entity: "volume", path: [] } },
+  },
+});
+```
+
+A live cell follows the cursor. A pinned value keeps its original frame.
+An event or pin always uses the frame where it was recorded. Until that
+frame is reached the result is pending and has no value. The returned
+references include the artifact digest and exact occurrence. These are
+data projections. The React player still needs its own integration tests.
+
 ## Universal Markdown and MDX authoring
 
 A Markdown code node has exactly one recognized language: an **unqualified `thl` fence**. No `thl flow`, `thl matrix`, `thl binary`, `thl bindings` or `thl callstack` dispatch remains in the published interface.

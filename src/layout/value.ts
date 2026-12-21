@@ -1,6 +1,6 @@
-import type { Entity, Value } from "../model.js";
-import type { Path } from "../path.js";
-import { effectiveView, format } from "./measure.js";
+import type { Entity, Value } from "../model";
+import type { Path } from "../path";
+import { effectiveView, format } from "./measure";
 
 export type ValueCell = {
 	path: Path;

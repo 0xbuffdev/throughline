@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { SeekAction, Speed } from "../seek.js";
+import type { SeekAction, Speed } from "../seek";
 import {
 	acquireSpeech,
 	cancelOwnedSpeech,
 	ownsSpeech,
 	releaseSpeech,
 	type SpeechOwner,
-} from "./speech-owner.js";
+} from "./speech-owner";
 
 type Session = {
 	trace: object;

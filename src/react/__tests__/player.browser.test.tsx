@@ -1,11 +1,11 @@
 import { expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { compile } from "../../domains/registry.js";
-import { EXAMPLES } from "../../legacy-examples.js";
-import { ThroughlinePlayer } from "../player.js";
+import { compile } from "../../domains/registry";
+import { EXAMPLES } from "../../legacy-examples";
+import { ThroughlinePlayer } from "../player";
 import "../../styles/throughline.css";
-import { closePlayerPanel, openPlayerPanel, seekFrame, stepCount } from "./player-actions.js";
+import { closePlayerPanel, openPlayerPanel, seekFrame, stepCount } from "./player-actions";
 
 it("keeps authored tree and column lane metadata through the React projection", async () => {
 	const trace = compile([

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getAt, parseTarget, setAt } from "../path.js";
+import { getAt, parseTarget, setAt } from "../path";
 
 describe("parseTarget", () => {
 	it("parses ids, indices, and keys", () => {

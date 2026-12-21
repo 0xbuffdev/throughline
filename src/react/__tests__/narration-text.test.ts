@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import { compile } from "../../domains/registry.js";
-import { CHECKOUT_GUIDANCE, EXAMPLES } from "../../legacy-examples.js";
-import { narrationText } from "../narration-text.js";
+import { compile } from "../../domains/registry";
+import { CHECKOUT_GUIDANCE, EXAMPLES } from "../../legacy-examples";
+import { narrationText } from "../narration-text";
 
 it("speaks only authored current-frame notes, chapters, evidence and explicit transfers", () => {
 	const trace = compile(EXAMPLES.find((item) => item.id === "distributed-checkout")!.source);

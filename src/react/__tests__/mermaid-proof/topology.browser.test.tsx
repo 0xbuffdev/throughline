@@ -1,11 +1,11 @@
 import { expect, it } from "vitest";
-import { compileArtifact } from "../../../v2/compiler.js";
-import { inspectTrace } from "../../../v2/inspector.js";
-import { projectView } from "../../../v2/views.js";
-import type { ViewDescriptor, ViewItem } from "../../../v2/model.js";
-import { distributedGraph } from "../../../__tests__/v2-graph-fixture.js";
-import { graphProof } from "../../mermaid/adapter.js";
-import { renderProof } from "../../mermaid/render.js";
+import { compileArtifact } from "../../../v2/compiler";
+import { inspectTrace } from "../../../v2/inspector";
+import { projectView } from "../../../v2/views";
+import type { ViewDescriptor, ViewItem } from "../../../v2/model";
+import { distributedGraph } from "../../../__tests__/v2-graph-fixture";
+import { graphProof } from "../../mermaid/adapter";
+import { renderProof } from "../../mermaid/render";
 
 it("compares a union layout scaffold with current presence without displaying future entities", async () => {
 	const trace = compileArtifact(distributedGraph()), inspector = inspectTrace(trace);

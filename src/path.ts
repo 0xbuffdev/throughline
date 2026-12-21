@@ -1,4 +1,4 @@
-import type { Value } from "./model.js";
+import type { Value } from "./model";
 
 export type Path = (string | number)[];
 export type Target = { id: string; path: Path };

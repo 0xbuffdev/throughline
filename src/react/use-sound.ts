@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import type { Trace } from "../model.js";
-import { type SonificationOptions, sonificationEvent } from "../sonify.js";
+import type { Trace } from "../model";
+import { type SonificationOptions, sonificationEvent } from "../sonify";
 
 /** One short voice at a time; seeking, changing trace or disabling sound stops the previous voice. */
 export function useSound(

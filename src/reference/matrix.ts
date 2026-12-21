@@ -1,5 +1,6 @@
-import type { VisualArtifact } from "../v2/model.js";
-import { known, step, write, type ReferenceExample } from "./model.js";
+import { matrixLesson } from "./lessons";
+import type { VisualArtifact } from "../v2/model";
+import { known, step, write, type ReferenceExample } from "./model";
 
 /** A 2×2 calculation with each dot product independently testable. */
 const left = [[1, 2], [3, 4]];
@@ -52,25 +53,4 @@ const artifact: VisualArtifact = {
 	views: [{ kind: "state-table", priority: 0 }, { kind: "graph", priority: 1 }],
 };
 
-export const matrixReference: ReferenceExample = {
-	id: "matrix",
-	title: "Matrix multiplication",
-	description: "Calculate all four cells of a 2×2 product, with inspectable row/column terms.",
-	artifact,
-	explanation: "For A = [[1, 2], [3, 4]] and B = [[5, 6], [7, 8]], each result cell is a row–column dot product. In row-major order, the explicit products produce C[0][0] = 19, C[0][1] = 22, C[1][0] = 43, C[1][1] = 50. The state history exposes each nested write and the corresponding operands.",
-	questions: [
-		{ id: "matrixFirst", question: "Why is C[0][0] equal to 19?",
-			expectedAnswer: "The first row and first column yield 1 × 5 + 2 × 7 = 19.",
-			evidenceEventIds: ["terms00", "write00"] },
-		{ id: "matrixSecondRow", question: "What is the final second row of C?",
-			expectedAnswer: "[43, 50], from 3 × 5 + 4 × 7 and 3 × 6 + 4 × 8.",
-			evidenceEventIds: ["write10", "write11"] },
-		{ id: "matrixMutation", question: "Does a read-arrow or view calculate a matrix cell?",
-			expectedAnswer: "No. Only an explicit write event commits each cell; relations merely identify the declared operands.",
-			evidenceEventIds: ["write00", "write01", "write10", "write11"] },
-	],
-	caveats: [
-		"Cell values and dot products are authored and independently checked; the renderer never performs matrix arithmetic.",
-		"Zero-filled output cells are an explicitly chosen teaching initialization, not proof that an actual implementation starts with zeroed storage.",
-	],
-};
+export const matrixReference: ReferenceExample = { ...matrixLesson, artifact };

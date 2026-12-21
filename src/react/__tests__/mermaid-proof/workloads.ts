@@ -1,4 +1,4 @@
-import type { VisualArtifact } from "../../../v2/model.js";
+import type { VisualArtifact } from "../../../v2/model";
 
 /** Synthetic deterministic fixtures, not claims about real network behavior. */
 export function graphWorkload(entities: number, relations: number): VisualArtifact {

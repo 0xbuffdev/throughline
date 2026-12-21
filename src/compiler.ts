@@ -1,4 +1,4 @@
-import { COMPILATION_LIMITS, createBudget } from "./limits.js";
+import { COMPILATION_LIMITS, createBudget } from "./limits";
 import {
 	type Diagnostic,
 	type Event,
@@ -9,8 +9,8 @@ import {
 	type Trace,
 	type Value,
 	VIEWS,
-} from "./model.js";
-import { overlaps, parseTarget, setAt, type Target } from "./path.js";
+} from "./model";
+import { overlaps, parseTarget, setAt, type Target } from "./path";
 
 const owns = (object: object, key: string) => Object.hasOwn(object, key);
 const isValue = (value: unknown, depth = 0): boolean => {

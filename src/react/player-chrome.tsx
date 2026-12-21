@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type * as React from "react";
-import { type SeekAction, type SeekState, SPEEDS, type Speed } from "../seek.js";
-import { PlayerIcon } from "./player-icons.js";
+import { type SeekAction, type SeekState, SPEEDS, type Speed } from "../seek";
+import { PlayerIcon } from "./player-icons";
 
 interface PlaybackProps {
  state: SeekState;

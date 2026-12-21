@@ -1,5 +1,5 @@
 import type { Mermaid, RenderResult } from "mermaid";
-import type { DiagramProof } from "./adapter.js";
+import type { DiagramProof } from "./adapter";
 
 export type RenderedDiagram = RenderResult & { width: number; height: number };
 

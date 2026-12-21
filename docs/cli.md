@@ -162,6 +162,79 @@ See [framework integrations](framework-integrations.md),
 [semantic model](schema-v2.md) and the
 [reference truth suite](../src/__tests__/examples.test.ts).
 
+## Checking the schema 3 candidate from source
+
+The development CLI builds outside the package distribution. The installed
+`thl` command still uses the schema 2 workflow above. From a checkout with
+the frozen dependencies installed, run the following commands with Node 24+.
+
+~~~sh
+node scripts/build-semantic-cli.mjs
+cli=node_modules/.cache/throughline-semantic/thl.mjs
+node "$cli" validate models/lesson.json
+node "$cli" materialize --document docs/lesson.mdx --ordinal 0 \
+  --artifact models/lesson.json --manifest review.json
+node "$cli" check docs --manifest review.json
+~~~
+
+`validate` and inline JSON fences accept a bare schema 3 artifact or a
+plan-free version 2 envelope. For prose, `--artifact` must name an envelope
+containing `documentVersion: 2`, the schema 3 `artifact` and its canonical
+`artifactSha256`. Plans, comparisons and earlier schemas are rejected.
+
+`materialize` updates one version 2 manifest entry. It records the source
+locator, `intentSha256`, `documentPath`, `documentSha256` and
+`artifactSha256`. The document digest covers the whole canonical envelope.
+Only the selected entry returns to `unreviewed`. Review the prose and the
+model in a separate change before marking the entry `reviewed`. Until
+every entry is reviewed, the last command above exits with an error.
+
+A failed check prints no success lines, even when earlier files passed.
+Each input file is limited to 4 MiB. Within one Markdown document, the
+combined resolved input and the combined canonical output each have a
+32 MiB limit. Repeated references count each time.
+
+The internal [Remark adapter](../src/remark/semantic.ts) uses the same
+reviewed manifest and limits. In validation mode it leaves the tree alone.
+In MDX mode it prepares literal `artifactJson` attributes and replaces the
+fences only after every block passes. It does not register a component.
+This path is for source tests until the player accepts schema 3.
+
+## Test the schema 3 package from source
+
+Run `pnpm audit:semantic` after installing the frozen dependencies. This
+builds a private test archive and installs it in a temporary directory
+outside the repository. The audit uses npm to install the Markdown
+parsers. Running the compiler and CLI after installation is offline.
+The test archive omits React and styles. It leaves the normal build
+and the installed `thl` command untouched.
+
+The [consumer test](../scripts/fixtures/semantic-consumer.mjs) imports the
+package by name. To read an original artifact file in this test package,
+pass the bytes directly to the compiler.
+
+```ts
+import { readFileSync } from "node:fs";
+import { compileBytes } from "@0xbuff/throughline";
+
+const trace = compileBytes(readFileSync("model.json"));
+const last = trace.frameCount - 1;
+const changes = trace.diff(0, last);
+for (const change of changes) {
+  const frame = trace.frameOfEvent(change.eventId);
+  console.log(frame, trace.eventById(change.eventId).action);
+}
+```
+
+Use `compileDocument` for a bare artifact or plan-free envelope and
+`compileTrusted` only for data from your own builder. Frame zero is
+`@initial`. A static model has exactly that frame and an empty diff.
+`frameIdAt(index)` and `frameIndexOf(id)` translate between the two
+forms. `valueAt` reads storage at a frame index. `valueOf` reads a
+specific occurrence, such as a captured input at its original frame.
+For `occurrences` and `links`, start at offset zero and pass the returned
+`next` offset until it is null.
+
 ## Release boundaries
 
 The CLI/Node host source does not publish a package or authorize

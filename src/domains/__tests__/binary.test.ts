@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { compileProgram } from "../../compiler.js";
-import { parseThl } from "../../dsl.js";
-import { buildBinary, parseBinary } from "../binary.js";
+import { compileProgram } from "../../compiler";
+import { parseThl } from "../../dsl";
+import { buildBinary, parseBinary } from "../binary";
 
 const params = (source: string) => parseBinary(parseThl(source)!);
 const build = (source: string) => buildBinary(params(source));

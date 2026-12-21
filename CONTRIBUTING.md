@@ -32,6 +32,12 @@ pnpm audit:frameworks
 pnpm audit:markdown-hosts
 ~~~
 
+Use extensionless relative imports in TypeScript, including type imports
+and re-exports. For example, write `import { known } from "./facts"`.
+TypeScript uses bundler resolution. Vite and tsdown resolve the source
+files, and tsdown emits the paths for the Node ESM distribution. Keep
+explicit extensions on CSS imports and on JavaScript files run by Node.
+
 This repository is a standalone package. The root compiler must stay
 React-free and deterministic; optional React peer dependencies belong
 only in the player. See [architecture](docs/architecture.md) for the

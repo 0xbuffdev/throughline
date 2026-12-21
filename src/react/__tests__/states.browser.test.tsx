@@ -1,11 +1,11 @@
 import { expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { compile } from "../../domains/registry.js";
-import { EXAMPLES } from "../../legacy-examples.js";
-import { ThroughlinePlayer } from "../player.js";
+import { compile } from "../../domains/registry";
+import { EXAMPLES } from "../../legacy-examples";
+import { ThroughlinePlayer } from "../player";
 import "../../styles/throughline.css";
-import { openPlayerPanel, seekFrame } from "./player-actions.js";
+import { openPlayerPanel, seekFrame } from "./player-actions";
 
 const checkout = compile(EXAMPLES.find((example) => example.id === "distributed-checkout")!.source);
 const sendAt = checkout.frames.findIndex((frame) => frame.label === "Send first charge request");

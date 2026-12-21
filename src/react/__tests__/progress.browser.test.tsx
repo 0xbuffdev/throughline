@@ -1,12 +1,12 @@
 import { expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { compile } from "../../domains/registry.js";
-import { CHECKOUT_SCENARIOS, EXAMPLES } from "../../legacy-examples.js";
-import { ThroughlinePlayer } from "../player.js";
-import { ThroughlineScenarios } from "../scenarios.js";
+import { compile } from "../../domains/registry";
+import { CHECKOUT_SCENARIOS, EXAMPLES } from "../../legacy-examples";
+import { ThroughlinePlayer } from "../player";
+import { ThroughlineScenarios } from "../scenarios";
 import "../../styles/throughline.css";
-import { openPlayerPanel, seekFrame, stepCount } from "./player-actions.js";
+import { openPlayerPanel, seekFrame, stepCount } from "./player-actions";
 
 const checkout = compile(EXAMPLES.find((example) => example.id === "distributed-checkout")!.source);
 const at = (label: string) => checkout.frames.findIndex((frame) => frame.label === label);

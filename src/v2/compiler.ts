@@ -11,8 +11,8 @@ import {
 	type ReadonlySemanticEvent,
 	type StateSnapshot,
 	type ValidatedArtifact,
-} from "./model.js";
-import { ArtifactValidationError, validateArtifact } from "./validator.js";
+} from "./model";
+import { ArtifactValidationError, validateArtifact } from "./validator";
 
 /** A compiler-stage error with an exact path in the authored artifact. */
 export class ArtifactCompilationError extends ArtifactValidationError {

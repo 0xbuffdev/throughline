@@ -1,5 +1,5 @@
-import type { Trace } from "../model.js";
-import { parseTarget } from "../path.js";
+import type { Trace } from "../model";
+import { parseTarget } from "../path";
 
 /**
  * Cumulative authored activity through the selected frame, without inferring

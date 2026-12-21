@@ -3,9 +3,9 @@ import {
 	artifactSha256, compileArtifact, inspectTrace, parseArtifactJson, parseThlBody,
 	projectInspection, projectView, resolveThlBody, serializeArtifact, validateArtifact,
 	type ReadonlyJsonValue, type ValidatedArtifact, type VisualArtifact,
-} from "../index.js";
-import { isReadonlyJsonArray } from "../v2/model.js";
-import { retryCheckout } from "./v2-sequence-fixture.js";
+} from "../index";
+import { isReadonlyJsonArray } from "../v2/model";
+import { retryCheckout } from "./v2-sequence-fixture";
 
 function source(): VisualArtifact {
 	const artifact = retryCheckout();

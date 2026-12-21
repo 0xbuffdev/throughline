@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
-import { compileProgram } from "../compiler.js";
-import { composeTrace, projectLayout } from "../layout.js";
-import type { Program } from "../model.js";
-import { projectScene } from "../scene.js";
+import { compileProgram } from "../compiler";
+import { composeTrace, projectLayout } from "../layout";
+import type { Program } from "../model";
+import { projectScene } from "../scene";
 
 /** TL-I16/V-09: timing and heap deltas are diagnostic, never flaky CI cutoffs. */
 it("measures deterministic dense cyclic traces at narrow and wide widths", () => {

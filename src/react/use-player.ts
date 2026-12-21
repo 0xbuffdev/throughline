@@ -7,7 +7,7 @@ import {
 	type SeekState,
 	seekReducer,
 	stepDelayMs,
-} from "../seek.js";
+} from "../seek";
 
 export function usePlayer(trace: { readonly frames: readonly unknown[] }, externalClock = false): {
 	state: SeekState;

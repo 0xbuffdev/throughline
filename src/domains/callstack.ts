@@ -1,7 +1,7 @@
-import type { ThlBlock } from "../dsl.js";
-import { type Program, ProgramError } from "../model.js";
-import { tracer } from "../tracer.js";
-import { sourceLine, sourceLines } from "./lines.js";
+import type { ThlBlock } from "../dsl";
+import { type Program, ProgramError } from "../model";
+import { tracer } from "../tracer";
+import { sourceLine, sourceLines } from "./lines";
 
 /**
  * `thl callstack` — factorial recursion, push beats then unwind beats.

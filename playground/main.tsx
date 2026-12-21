@@ -1,9 +1,9 @@
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { compileArtifact, serializeArtifact } from "../src/index.js";
-import { checkoutReference } from "../src/reference/checkout.js";
-import { GraphPlayer } from "../src/react/graph-player.js";
-import { MermaidPlayerDiagram } from "../src/react/mermaid/player-diagram.js";
+import { compileArtifact, serializeArtifact } from "../src/index";
+import { checkoutReference } from "../src/reference/checkout";
+import { GraphPlayer } from "../src/react/graph-player";
+import { MermaidPlayerDiagram } from "../src/react/mermaid/player-diagram";
 import "../src/styles/throughline.css";
 import "./style.css";
 

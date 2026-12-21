@@ -1,12 +1,12 @@
 import { cn } from "cn";
 import type * as React from "react";
-import type { Edge, Layout } from "../layout/types.js";
-import { projectLayout } from "../layout.js";
-import type { Frame, Relation, SceneGroup } from "../model.js";
-import { parseTarget } from "../path.js";
-import { projectScene } from "../scene.js";
-import type { TraceProgress } from "../scene/progress.js";
-import { NodeCard, truncate } from "./node-card.js";
+import type { Edge, Layout } from "../layout/types";
+import { projectLayout } from "../layout";
+import type { Frame, Relation, SceneGroup } from "../model";
+import { parseTarget } from "../path";
+import { projectScene } from "../scene";
+import type { TraceProgress } from "../scene/progress";
+import { NodeCard, truncate } from "./node-card";
 
 interface SceneLinkProps {
 	sourceRelationIds: readonly string[];

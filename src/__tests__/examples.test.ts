@@ -4,8 +4,8 @@ import {
 	resolveThlBody, serializeArtifact, sha256Text, validateArtifact,
 	type Cell, type CompiledTrace, type SemanticEvent, type ViewDescriptor,
 	type VisualArtifact,
-} from "../index.js";
-import { EXAMPLES } from "../examples.js";
+} from "../index";
+import { EXAMPLES } from "../examples";
 
 const reference = (id: string) => {
 	const example = EXAMPLES.find(item => item.id === id);

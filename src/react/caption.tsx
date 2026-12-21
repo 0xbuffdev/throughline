@@ -1,8 +1,8 @@
 import type * as React from "react";
-import { format } from "../layout/measure.js";
-import type { Frame, Trace } from "../model.js";
-import { PlayerGuidance, type ThroughlineGuidance } from "./guidance.js";
-import { StateInspector } from "./inspector.js";
+import { format } from "../layout/measure";
+import type { Frame, Trace } from "../model";
+import { PlayerGuidance, type ThroughlineGuidance } from "./guidance";
+import { StateInspector } from "./inspector";
 
 interface PlayerCaptionProps {
 	frame: Frame;

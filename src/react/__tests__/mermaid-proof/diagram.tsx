@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { DiagramProof, ProofElement } from "../../mermaid/adapter.js";
-import { renderProof } from "../../mermaid/render.js";
-import { animateTransfers, paintGraphState } from "../../mermaid/motion.js";
+import type { DiagramProof, ProofElement } from "../../mermaid/adapter";
+import { renderProof } from "../../mermaid/render";
+import { animateTransfers, paintGraphState } from "../../mermaid/motion";
 
 /** Test-only lifecycle proof. The host retains frame and semantic selection. */
 export function ProofDiagram({ proof, onSelect, renderer = renderProof, motion }: {

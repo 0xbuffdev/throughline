@@ -1,12 +1,12 @@
 import { expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { compileArtifact } from "../../v2/compiler.js";
-import { layoutGraph, layoutGraphView } from "../../v2/graph-layout.js";
-import { inspectTrace } from "../../v2/inspector.js";
-import { projectView } from "../../v2/views.js";
-import { distributedGraph } from "../../__tests__/v2-graph-fixture.js";
-import { ThroughlineGraphPlayer } from "../graph-player.js";
+import { compileArtifact } from "../../v2/compiler";
+import { layoutGraph, layoutGraphView } from "../../v2/graph-layout";
+import { inspectTrace } from "../../v2/inspector";
+import { projectView } from "../../v2/views";
+import { distributedGraph } from "../../__tests__/v2-graph-fixture";
+import { ThroughlineGraphPlayer } from "../graph-player";
 import "../../styles/throughline.css";
 
 const trace = () => compileArtifact(distributedGraph());
@@ -159,7 +159,7 @@ it("keeps authored node positions, original edge routes and semantic highlightin
 });
 
 it("follows factorial's authored focus through every frame at desktop and mobile widths", async () => {
- const { factorialReference } = await import("../../reference/factorial.js");
+ const { factorialReference } = await import("../../reference/factorial");
  const compiled = compileArtifact(factorialReference.artifact);
  const screen = await render(<ThroughlineGraphPlayer trace={compiled}/>);
  const shell = screen.getByRole("group", { name: "Visualization player" }).element();
@@ -196,7 +196,7 @@ it("follows factorial's authored focus through every frame at desktop and mobile
 });
 
 it("hides unsupported tabs, keeps supported tabs stable and supports arrow navigation", async () => {
- const { factorialReference } = await import("../../reference/factorial.js");
+ const { factorialReference } = await import("../../reference/factorial");
  const screen = await render(<ThroughlineGraphPlayer trace={compileArtifact(factorialReference.artifact)}/>);
  expect(screen.getByRole("tab", { name: "Sequence" }).query()).toBeNull();
  const graph = screen.getByRole("tab", { name: "Graph", exact: true });
@@ -244,7 +244,7 @@ it("keeps Options inside a narrow embed, dismisses with Escape and restores insp
 });
 
 it("follows a collapsed focus summary and seeks without mutating compiled state", async () => {
- const { factorialReference } = await import("../../reference/factorial.js");
+ const { factorialReference } = await import("../../reference/factorial");
  const compiled = compileArtifact(factorialReference.artifact);
  const before = JSON.stringify(compiled.frames);
  const screen = await render(<ThroughlineGraphPlayer trace={compiled}/>);

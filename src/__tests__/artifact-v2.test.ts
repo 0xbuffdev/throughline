@@ -6,7 +6,7 @@ import {
 	serializeArtifact,
 	validateArtifact,
 	type VisualArtifact,
-} from "../index.js";
+} from "../index";
 
 const base = (): VisualArtifact => ({
 	schemaVersion: 2,

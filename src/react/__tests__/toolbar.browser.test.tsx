@@ -1,12 +1,12 @@
 import { expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { compileProgram } from "../../compiler.js";
-import { compile } from "../../domains/registry.js";
-import { CHECKOUT_GUIDANCE, CHECKOUT_SCENARIOS } from "../../legacy-examples.js";
-import { ThroughlinePlayer } from "../player.js";
+import { compileProgram } from "../../compiler";
+import { compile } from "../../domains/registry";
+import { CHECKOUT_GUIDANCE, CHECKOUT_SCENARIOS } from "../../legacy-examples";
+import { ThroughlinePlayer } from "../player";
 import "../../styles/throughline.css";
-import { openPlayerPanel, seekFrame } from "./player-actions.js";
+import { openPlayerPanel, seekFrame } from "./player-actions";
 
 const checkout = compile(CHECKOUT_SCENARIOS[2].source);
 const pageTop = (element: Element) => element.getBoundingClientRect().top + window.scrollY;

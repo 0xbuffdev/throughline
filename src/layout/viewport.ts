@@ -1,4 +1,4 @@
-import type { Box, Layout } from "./types.js";
+import type { Box, Layout } from "./types";
 
 /** Presentation-only camera. No coordinates are written into compiled traces. */
 export type Camera = {

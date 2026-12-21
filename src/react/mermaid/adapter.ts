@@ -1,7 +1,7 @@
-import type { CompiledTrace, SourceIds, ViewDescriptor, ViewItem } from "../../v2/model.js";
-import { sequenceActors, type SequenceActor } from "../../v2/sequence-layout.js";
-import { summarizeCell } from "../../v2/value-summary.js";
-import type { ReadonlyCell } from "../../v2/model.js";
+import type { CompiledTrace, SourceIds, ViewDescriptor, ViewItem } from "../../v2/model";
+import { sequenceActors, type SequenceActor } from "../../v2/sequence-layout";
+import { summarizeCell } from "../../v2/value-summary";
+import type { ReadonlyCell } from "../../v2/model";
 
 /** Internal Mermaid input and the source identities it presents. */
 export type ProofElement = Readonly<{

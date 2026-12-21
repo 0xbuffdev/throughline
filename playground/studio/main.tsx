@@ -1,15 +1,15 @@
 import { StrictMode, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { EXAMPLES } from "../../src/examples.js";
-import { ThroughlineGraphPlayer } from "../../src/react/index.js";
+import { EXAMPLES } from "../../src/examples";
+import { ThroughlineGraphPlayer } from "../../src/react/index";
 import {
 	STARTER_SOURCE,
 	compileWorkbenchSource,
 	formatWorkbenchSource,
 	markdownForSource,
 	unwrapThlFence,
-} from "./workbench.js";
+} from "./workbench";
 import "../../src/styles/throughline.css";
 import "./style.css";
 

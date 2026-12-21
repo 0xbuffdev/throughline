@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import ts from "typescript";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -111,6 +112,13 @@ for (const path of paths) {
 	}
 	const contents = readFileSync(join(root, path), "utf8");
 	inspected++;
+	if (/\.tsx?$/.test(path)) {
+		// Inspect specifiers, leaving CSS, package names and ordinary strings alone.
+		for (const { fileName } of ts.preProcessFile(contents, true, true).importedFiles) {
+			assert(!/^\.{1,2}\/.*\.[jt]sx?$/.test(fileName),
+				"Use an extensionless TypeScript import in " + path + " for " + fileName);
+		}
+	}
 	for (const pattern of secretPatterns) {
 		assert(
 			!pattern.test(contents),

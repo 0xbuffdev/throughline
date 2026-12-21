@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { compileArtifact } from "../../../v2/compiler.js";
-import { inspectTrace } from "../../../v2/inspector.js";
-import { projectView } from "../../../v2/views.js";
-import { EXAMPLES } from "../../../examples.js";
-import { distributedGraph } from "../../../__tests__/v2-graph-fixture.js";
-import { retryCheckout } from "../../../__tests__/v2-sequence-fixture.js";
-import { graphProof, sequenceProof, type DiagramProof } from "../../mermaid/adapter.js";
-import { bindSequenceSourceReferences, renderProof, retryableLoader } from "../../mermaid/render.js";
+import { compileArtifact } from "../../../v2/compiler";
+import { inspectTrace } from "../../../v2/inspector";
+import { projectView } from "../../../v2/views";
+import { EXAMPLES } from "../../../examples";
+import { distributedGraph } from "../../../__tests__/v2-graph-fixture";
+import { retryCheckout } from "../../../__tests__/v2-sequence-fixture";
+import { graphProof, sequenceProof, type DiagramProof } from "../../mermaid/adapter";
+import { bindSequenceSourceReferences, renderProof, retryableLoader } from "../../mermaid/render";
 
 const hosts: HTMLDivElement[] = [];
 afterEach(() => { for (const host of hosts.splice(0)) host.remove(); });

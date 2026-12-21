@@ -1,4 +1,4 @@
-import { ProgramError } from "./model.js";
+import { ProgramError } from "./model";
 
 /** Fixed v1 safety ceilings, independent of machine speed or wall-clock timing. */
 export const COMPILATION_LIMITS = Object.freeze({

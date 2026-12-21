@@ -5,7 +5,7 @@ import {
 	SONIFY_MIN_HZ,
 	SONIFY_STANDARD_MS,
 	sonificationEvent,
-} from "../sonify.js";
+} from "../sonify";
 
 describe("frequencyForStep", () => {
 	it("rests on the floor tone for the first stage", () => {

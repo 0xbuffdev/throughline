@@ -1,15 +1,46 @@
 # Reference traces and comprehension baselines
 
-Throughline's four first-party references are **schema-2 authored artifacts**.
-They are teaching models, not executable source programs, telemetry or
-scientific proof. Their canonical data and matched prose/questions live in
-[src/reference](../src/reference) and are exported through
-`@0xbuff/throughline/examples`.
+The current `@0xbuff/throughline/examples` export contains four schema 2
+teaching models. Each uses the same validator, replay compiler and view
+projections. The [lesson text and questions](../src/reference/lessons.ts)
+cite the events behind each answer.
 
-All four pass the same strict artifact validator, deterministic replay compiler,
-indexed history queries and source-preserving view projections. No domain-tag
-router, network connection, AI provider or specialized matrix/stack renderer
-is needed.
+## Reviewing the schema 3 examples
+
+The [schema 3 catalog](../src/reference/semantic/index.ts) is internal while
+the package and CLI still use schema 2. Each example declares its initial
+values, origins, assumptions and omissions. All four end with a complete
+trace. The compiler accepts only schema 3 at this new boundary.
+
+To check a change, run `pnpm exec vitest run src/__tests__/semantic-references.test.ts`
+from the repository root. The tests replay the canonical bytes, check the
+questions against their evidence and verify the following results. Frame
+counts include the initial state.
+
+| Example | Frames | Events | What to check |
+| --- | ---: | ---: | --- |
+| [Factorial](../src/reference/semantic/factorial.ts) | 9 | 13 | Four frames are on the stack before the base case returns 1. The final result stays null until the last return. |
+| [Matrix](../src/reference/semantic/matrix.ts) | 5 | 8 | Each result cell and its two products appear together. Earlier cells retain their values. |
+| [Binary](../src/reference/semantic/binary.ts) | 6 | 10 | Each bit consumes the previous carry. The final step stores the leading bit and the decimal result 17. |
+| [Checkout](../src/reference/semantic/checkout.ts) | 21 | 36 | The provider records one charge. The retry writes the same count. The worker's outcome remains unknown until the reply arrives. |
+
+The checkout provider's starting state belongs to the simulated scenario.
+Its handling of repeated payment keys is an assumption of that example.
+The timeout alone cannot tell the worker what happened to the first reply.
+
+## Tracing individual operations
+
+The four [operation examples](../src/reference/semantic/witnesses) add
+intermediate evidence without changing the historical lesson timelines.
+Run `pnpm exec vitest run src/__tests__/semantic-witnesses.test.ts` to
+check the inputs, producers and results after serialization and replay.
+
+| Example | Follow the evidence |
+| --- | --- |
+| Addition | `sumBit2` reads the XOR output from `pair2` and the carry written by `carryWrite1` at `store1`. The model supplies gate outputs. The test checks the truth table for all eight input triples. |
+| Factorial | For 3!, `product3` reads the argument saved at `enter3` and the return pin from `exit2`. The child has left the stack, but its historical result remains available. |
+| Bindings | Two bindings refer to the same owner before a mutable binding switches to an independent copy. The constant assignment is denied. Scope exits remove direct references and retire both owners. |
+| Matrix multiplication | For [1, 2, 3] times [4, 5, 6] as a column, the checked products are 4, 10 and 18. The partial sums are 4, 14 and 32. The destination stays uncomputed until `write00` consumes the last sum. |
 
 ## How to read a reference
 

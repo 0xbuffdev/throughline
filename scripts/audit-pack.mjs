@@ -605,3 +605,6 @@ try {
 } finally {
 	rmSync(scratch, { recursive: true, force: true });
 }
+
+// A supplied release archive must be assessed on its own contents.
+if (!process.env.THL_RELEASE_TARBALL) await import("./audit-semantic-pack.mjs");

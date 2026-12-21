@@ -1,13 +1,13 @@
-import { parseProgram } from "../authoring.js";
-import { compileProgram } from "../compiler.js";
-import { parseThl, type ThlBlock } from "../dsl.js";
-import { COMPILATION_LIMITS, createBudget } from "../limits.js";
-import { type Program, ProgramError, type Trace } from "../model.js";
-import { buildBinary, parseBinary } from "./binary.js";
-import { buildBindings, parseBindings } from "./bindings.js";
-import { buildCallstack, parseCallstack } from "./callstack.js";
-import { buildMatrix, parseMatrix } from "./matrix.js";
-import type { DomainName } from "./types.js";
+import { parseProgram } from "../authoring";
+import { compileProgram } from "../compiler";
+import { parseThl, type ThlBlock } from "../dsl";
+import { COMPILATION_LIMITS, createBudget } from "../limits";
+import { type Program, ProgramError, type Trace } from "../model";
+import { buildBinary, parseBinary } from "./binary";
+import { buildBindings, parseBindings } from "./bindings";
+import { buildCallstack, parseCallstack } from "./callstack";
+import { buildMatrix, parseMatrix } from "./matrix";
+import type { DomainName } from "./types";
 
 export const SUPPORTED_DOMAINS: readonly DomainName[] = [
 	"flow",

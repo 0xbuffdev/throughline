@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { compileArtifact } from "../../../v2/compiler.js";
-import { inspectTrace } from "../../../v2/inspector.js";
-import { projectView } from "../../../v2/views.js";
-import { EXAMPLES } from "../../../examples.js";
-import { distributedGraph } from "../../../__tests__/v2-graph-fixture.js";
-import { retryCheckout } from "../../../__tests__/v2-sequence-fixture.js";
-import { graphProof, label, property, sequenceProof } from "../../mermaid/adapter.js";
+import { compileArtifact } from "../../../v2/compiler";
+import { inspectTrace } from "../../../v2/inspector";
+import { projectView } from "../../../v2/views";
+import { EXAMPLES } from "../../../examples";
+import { distributedGraph } from "../../../__tests__/v2-graph-fixture";
+import { retryCheckout } from "../../../__tests__/v2-sequence-fixture";
+import { graphProof, label, property, sequenceProof } from "../../mermaid/adapter";
 
 describe("TL-U26 pure source-to-Mermaid proof", () => {
 	for (const example of EXAMPLES) it("preserves every projected graph source for " + example.id, () => {

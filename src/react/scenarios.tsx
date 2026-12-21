@@ -1,8 +1,8 @@
 import type * as React from "react";
 import { useId, useState } from "react";
-import type { Trace } from "../model.js";
-import type { ThroughlineGuidance } from "./guidance.js";
-import { ThroughlinePlayer, type ThroughlinePlayerProps } from "./player.js";
+import type { Trace } from "../model";
+import type { ThroughlineGuidance } from "./guidance";
+import { ThroughlinePlayer, type ThroughlinePlayerProps } from "./player";
 
 /** Independent traces; no event, frame or playback state is shared between options. */
 export interface ThroughlineScenario {

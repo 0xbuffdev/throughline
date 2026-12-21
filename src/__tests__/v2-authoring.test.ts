@@ -3,7 +3,7 @@ import {
 	artifactRelativePath, artifactSha256, parseIntentBlock, parseThlBody, ThroughlineAuthoringError,
 	resolveThlBody, sha256Text, validateSidecarManifest,
 	type SidecarManifest, type VisualArtifact,
-} from "../index.js";
+} from "../index";
 
 export const counter = (): VisualArtifact => ({
 	schemaVersion: 2, id: "counter",

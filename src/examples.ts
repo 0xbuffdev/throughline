@@ -1,12 +1,12 @@
-import { serializeArtifact, validateArtifact } from "./v2/validator.js";
-import { binaryReference } from "./reference/binary.js";
-import { checkoutReference } from "./reference/checkout.js";
-import { factorialReference } from "./reference/factorial.js";
-import { matrixReference } from "./reference/matrix.js";
-import type { VisualArtifact } from "./v2/model.js";
-import type { ReferenceExample } from "./reference/model.js";
+import { serializeArtifact, validateArtifact } from "./v2/validator";
+import { binaryReference } from "./reference/binary";
+import { checkoutReference } from "./reference/checkout";
+import { factorialReference } from "./reference/factorial";
+import { matrixReference } from "./reference/matrix";
+import type { VisualArtifact } from "./v2/model";
+import type { ReferenceExample } from "./reference/model";
 
-export type { ReferenceExample, ReferenceQuestion } from "./reference/model.js";
+export type { ReferenceExample, ReferenceQuestion } from "./reference/model";
 
 /**
  * A reference has one immutable, prevalidated canonical source of truth.

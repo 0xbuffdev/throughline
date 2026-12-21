@@ -1,4 +1,4 @@
-import type { Entity, Relation } from "../model.js";
+import type { Entity, Relation } from "../model";
 
 export function assignRanks(
 	entities: Entity[],

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ProgramError } from "../../model.js";
-import { compile } from "../registry.js";
+import { ProgramError } from "../../model";
+import { compile } from "../registry";
 
 describe("compile", () => {
 	it("routes flow blocks to the authored grammar", () => {

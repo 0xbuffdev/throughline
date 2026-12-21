@@ -1,10 +1,10 @@
 import { cn } from "cn";
 import type * as React from "react";
-import { effectiveView, format } from "../layout/measure.js";
-import type { Box } from "../layout/types.js";
-import { presentValue } from "../layout/value.js";
-import type { Entity, Value } from "../model.js";
-import { getAt, overlaps, type Path } from "../path.js";
+import { effectiveView, format } from "../layout/measure";
+import type { Box } from "../layout/types";
+import { presentValue } from "../layout/value";
+import type { Entity, Value } from "../model";
+import { getAt, overlaps, type Path } from "../path";
 
 export const truncate = (text: string, length: number): string =>
 	text.length > length ? `${text.slice(0, Math.max(1, length - 1))}…` : text;

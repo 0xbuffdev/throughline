@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { compile } from "../domains/registry.js";
-import { composeTrace } from "../layout.js";
+import { compile } from "../domains/registry";
+import { composeTrace } from "../layout";
 import {
 	cameraViewBox,
 	constrainCamera,
@@ -9,7 +9,7 @@ import {
 	MAX_ZOOM,
 	panCamera,
 	zoomCamera,
-} from "../layout/viewport.js";
+} from "../layout/viewport";
 
 const trace = compile([
 	"```thl flow",

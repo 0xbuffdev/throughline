@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { compileProgram, validateProgram } from "../compiler.js";
-import { createBudget } from "../limits.js";
-import { ProgramError } from "../model.js";
+import { compileProgram, validateProgram } from "../compiler";
+import { createBudget } from "../limits";
+import { ProgramError } from "../model";
 
 const nested = (depth: number): unknown => {
 	let value: unknown = "leaf";

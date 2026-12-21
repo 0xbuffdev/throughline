@@ -6,7 +6,7 @@ import {
 import type { BigIntStats } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { artifactRelativePath } from "../v2/authoring.js";
+import { artifactRelativePath } from "../host/authoring";
 
 export class TrustedFileError extends Error {
 	constructor(
@@ -127,6 +127,16 @@ export class TrustedContentRoot {
 	}
 
 	read(relativePath: string, maxBytes = DEFAULT_MAX_BYTES): string {
+		const bytes = this.readBytes(relativePath, maxBytes);
+		try {
+			return utf8.decode(bytes);
+		} catch {
+			return fault("THL_IO", "cannot read valid UTF-8 content: " + relativePath);
+		}
+	}
+
+	/** Preserve every original byte, including BOMs, for strict wire validation. */
+	protected readBytes(relativePath: string, maxBytes = DEFAULT_MAX_BYTES): Uint8Array {
 		const name = artifactRelativePath(relativePath);
 		if (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > DEFAULT_MAX_BYTES)
 			fault("THL_LIMIT", "file limit must be between zero and 4 MiB");
@@ -158,10 +168,11 @@ export class TrustedContentRoot {
 				if (total > maxBytes) fault("THL_LIMIT", "content exceeds file limit: " + name);
 			}
 			this.recheck(name, chain);
-			return utf8.decode(bytes.subarray(0, total));
+			// Do not expose the unused tail of the private read buffer.
+			return Uint8Array.from(bytes.subarray(0, total));
 		} catch (error) {
 			if (error instanceof TrustedFileError) throw error;
-			return fault("THL_IO", "cannot read valid UTF-8 content: " + name);
+			return fault("THL_IO", "cannot read content: " + name);
 		} finally {
 			if (fd !== undefined) closeSync(fd);
 		}

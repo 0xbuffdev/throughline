@@ -4,14 +4,14 @@ import { renderToString } from "react-dom/server";
 import { hydrateRoot } from "react-dom/client";
 import { act } from "react";
 import { userEvent } from "vitest/browser";
-import { compileArtifact } from "../../../v2/compiler.js";
-import { inspectTrace } from "../../../v2/inspector.js";
-import { projectView } from "../../../v2/views.js";
-import { distributedGraph } from "../../../__tests__/v2-graph-fixture.js";
-import { graphProof } from "../../mermaid/adapter.js";
-import { ProofDiagram } from "./diagram.js";
-import { renderProof } from "../../mermaid/render.js";
-import { graphWorkload } from "./workloads.js";
+import { compileArtifact } from "../../../v2/compiler";
+import { inspectTrace } from "../../../v2/inspector";
+import { projectView } from "../../../v2/views";
+import { distributedGraph } from "../../../__tests__/v2-graph-fixture";
+import { graphProof } from "../../mermaid/adapter";
+import { ProofDiagram } from "./diagram";
+import { renderProof } from "../../mermaid/render";
+import { graphWorkload } from "./workloads";
 
 it("discards late output after rapid seeking and selects exact sources through host controls", async () => {
 	const trace = compileArtifact(distributedGraph()), inspector = inspectTrace(trace);

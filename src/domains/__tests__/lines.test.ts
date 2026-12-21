@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseThl } from "../../dsl.js";
-import { sourceLines } from "../lines.js";
+import { parseThl } from "../../dsl";
+import { sourceLines } from "../lines";
 
 describe("sourceLines", () => {
 	it("skips blanks and comments with fence-relative numbers", () => {

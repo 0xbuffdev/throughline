@@ -1,8 +1,8 @@
-import { inspectedTrace, TraceQueryError } from "./inspector.js";
+import { inspectedTrace, TraceQueryError } from "./inspector";
 import type {
 	ReadonlyCell, ReadonlyClaim, HistoryEntry, Id, ReadonlyJsonValue, ReadonlyOrigin, Path, QueryCell, ReadonlyRelation,
 	ReadonlySemanticEvent, SourceIds, StateChange, TraceInspector,
-} from "./model.js";
+} from "./model";
 
 /** An authored frame is not necessarily measured physical time. */
 export type InspectionChapter = Readonly<{

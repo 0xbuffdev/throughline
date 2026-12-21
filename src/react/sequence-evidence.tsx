@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type * as React from "react";
-import type { Id, ViewDescriptor, ViewItem } from "../v2/model.js";
+import type { Id, ViewDescriptor, ViewItem } from "../v2/model";
 
 /** Inert renderer: uses only pure view descriptors, never the trace or a v1 adapter. */
 function field(item: ViewItem, key: string): unknown {

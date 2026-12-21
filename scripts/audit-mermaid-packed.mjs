@@ -91,18 +91,18 @@ try {
 		const directory = ["sequence-layout.ts", "value-summary.ts"].includes(name) ? "src/v2"
 			: name.endsWith(".tsx") ? "src/react/__tests__/mermaid-proof" : "src/react/mermaid";
 		const original = readFileSync(join(root, directory, name), "utf8");
-		const copied = original.replace(/"\.\.\/(?:\.\.\/)+v2\/model\.js"/g, '"@0xbuff/throughline"')
+		const copied = original.replace(/"\.\.\/(?:\.\.\/)+v2\/model"/g, '"@0xbuff/throughline"')
 			.replaceAll('"../../mermaid/', '"./');
 		writeFileSync(join(consumer, "proof", name), copied
-			.replace('"../../v2/sequence-layout.js"', '"./sequence-layout.js"')
-			.replace('"../../v2/value-summary.js"', '"./value-summary.js"')
-			.replace('"./model.js"', '"@0xbuff/throughline"'));
+			.replace('"../../v2/sequence-layout"', '"./sequence-layout"')
+			.replace('"../../v2/value-summary"', '"./value-summary"')
+			.replace('"./model"', '"@0xbuff/throughline"'));
 	}
 	let host = readFileSync(join(root, "scripts/mermaid-proof.tsx"), "utf8");
 	for (const [source, target] of [
-		["../src/examples.js", "@0xbuff/throughline/examples"],
-		["../src/v2/compiler.js", "@0xbuff/throughline"], ["../src/v2/inspector.js", "@0xbuff/throughline"],
-		["../src/v2/views.js", "@0xbuff/throughline"], ["../src/react/graph-player.js", "@0xbuff/throughline/react"],
+		["../src/examples", "@0xbuff/throughline/examples"],
+		["../src/v2/compiler", "@0xbuff/throughline"], ["../src/v2/inspector", "@0xbuff/throughline"],
+		["../src/v2/views", "@0xbuff/throughline"], ["../src/react/graph-player", "@0xbuff/throughline/react"],
 		["../src/styles/throughline.css", "@0xbuff/throughline/styles/throughline.css"],
 		["../src/react/__tests__/mermaid-proof/", "./proof/"],
 		["../src/react/mermaid/", "./proof/"],

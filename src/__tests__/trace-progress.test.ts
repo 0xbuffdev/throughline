@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { compile } from "../domains/registry.js";
-import { CHECKOUT_SCENARIOS, EXAMPLES } from "../legacy-examples.js";
-import { traceProgress } from "../scene/progress.js";
+import { compile } from "../domains/registry";
+import { CHECKOUT_SCENARIOS, EXAMPLES } from "../legacy-examples";
+import { traceProgress } from "../scene/progress";
 
 const checkout = compile(EXAMPLES.find((example) => example.id === "distributed-checkout")!.source);
 const step = (label: string) => {

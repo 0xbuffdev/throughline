@@ -1,13 +1,13 @@
 import { performance } from "node:perf_hooks";
 import { cpus } from "node:os";
 import { expect, it } from "vitest";
-import { ARTIFACT_LIMITS, ArtifactValidationError, validateArtifact, type VisualArtifact } from "../index.js";
+import { ARTIFACT_LIMITS, ArtifactValidationError, validateArtifact, type VisualArtifact } from "../index";
 
 function artifact(value: unknown): VisualArtifact {
 	return {
 		schemaVersion: 2, id: "boundary", origins: [{ id: "author", kind: "authored" }],
 		entities: [{ id: "node", label: "Node" }], relations: [], steps: [],
-		initialState: { node: { status: "known", value: value as import("../index.js").JsonValue } },
+		initialState: { node: { status: "known", value: value as import("../index").JsonValue } },
 	};
 }
 

@@ -1,20 +1,20 @@
 import { cn } from "cn";
 import type * as React from "react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { describeFrame } from "../describe.js";
-import { composeTrace } from "../layout.js";
-import { traceProgress } from "../scene/progress.js";
-import { ProgramError, type Trace } from "../model.js";
-import { BASE_STEP_MS, stepDelayMs } from "../seek.js";
-import type { SonificationOptions } from "../sonify.js";
-import { PlayerCaption } from "./caption.js";
-import { PlayerGuidanceControls, validateGuidance, type ThroughlineGuidance } from "./guidance.js";
-import { PlayerControls, PlayerOptions } from "./controls.js";
-import { narrationText } from "./narration-text.js";
-import { useNarration } from "./use-narration.js";
-import { useViewport } from "./viewport.js";
-import { usePlayer, useSceneWidth } from "./use-player.js";
-import { useSound } from "./use-sound.js";
+import { describeFrame } from "../describe";
+import { composeTrace } from "../layout";
+import { traceProgress } from "../scene/progress";
+import { ProgramError, type Trace } from "../model";
+import { BASE_STEP_MS, stepDelayMs } from "../seek";
+import type { SonificationOptions } from "../sonify";
+import { PlayerCaption } from "./caption";
+import { PlayerGuidanceControls, validateGuidance, type ThroughlineGuidance } from "./guidance";
+import { PlayerControls, PlayerOptions } from "./controls";
+import { narrationText } from "./narration-text";
+import { useNarration } from "./use-narration";
+import { useViewport } from "./viewport";
+import { usePlayer, useSceneWidth } from "./use-player";
+import { useSound } from "./use-sound";
 
 export interface ThroughlinePlayerProps {
 	trace: Trace;

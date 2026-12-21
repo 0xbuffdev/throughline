@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
-import { compile } from "../domains/registry.js";
-import { EXAMPLES } from "../legacy-examples.js";
-import { composeTrace } from "../layout.js";
-import { routeEdges } from "../layout/edges.js";
-import type { Box } from "../layout/types.js";
+import { compile } from "../domains/registry";
+import { EXAMPLES } from "../legacy-examples";
+import { composeTrace } from "../layout";
+import { routeEdges } from "../layout/edges";
+import type { Box } from "../layout/types";
 
 const overlaps = (a: Box, b: Box) =>
 	a.x < b.x + b.w + 3 && a.x + a.w + 3 > b.x &&

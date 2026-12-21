@@ -12,7 +12,7 @@ import {
 	type Cell,
 	type SemanticEvent,
 	type VisualArtifact,
-} from "../index.js";
+} from "../index";
 
 function authored(): VisualArtifact {
 	return {

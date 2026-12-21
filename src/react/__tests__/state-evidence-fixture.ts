@@ -1,4 +1,4 @@
-import type { VisualArtifact } from "../../v2/model.js";
+import type { VisualArtifact } from "../../v2/model";
 
 /** Same message relation, two distinct correlations, separate phase events,
  * and a later write-only frame. No inferred receipt or persistence. */

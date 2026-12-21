@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import { compileProgram } from "../compiler.js";
-import { composeTrace } from "../layout.js";
-import type { Program } from "../model.js";
+import { compileProgram } from "../compiler";
+import { composeTrace } from "../layout";
+import type { Program } from "../model";
 
 /**
  * V-09 evidence fixture: compare the shipped deterministic flat fallback

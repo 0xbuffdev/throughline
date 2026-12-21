@@ -1,12 +1,12 @@
 import type * as React from "react";
 import { useId, useMemo, useRef, useState } from "react";
-import { projectInspection, type InspectionClaim, type InspectionEvidence, type InspectionView } from "../v2/inspection.js";
+import { projectInspection, type InspectionClaim, type InspectionEvidence, type InspectionView } from "../v2/inspection";
 import type {
 	CompiledTrace, Id, Path, ReadonlySemanticEvent, StateChange, TraceInspector,
-} from "../v2/model.js";
-import { summarizeCell } from "../v2/value-summary.js";
-import { encodeJson } from "../v2/validator.js";
-import { CellValue, ExactJson, ValueTree } from "./value-display.js";
+} from "../v2/model";
+import { summarizeCell } from "../v2/value-summary";
+import { encodeJson } from "../v2/validator";
+import { CellValue, ExactJson, ValueTree } from "./value-display";
 
 export type InspectionTarget =
 	| { kind: "step" }

@@ -1,4 +1,4 @@
 #!/usr/bin/env node
-import { runCli } from "./commands.js";
+import { runCli } from "./commands";
 
 process.exitCode = runCli(process.argv.slice(2));

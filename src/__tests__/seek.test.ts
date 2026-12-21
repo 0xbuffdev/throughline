@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initialSeek, seekReducer, stepDelayMs } from "../seek.js";
+import { initialSeek, seekReducer, stepDelayMs } from "../seek";
 
 describe("seekReducer", () => {
 	it("plays forward and stops at the end", () => {

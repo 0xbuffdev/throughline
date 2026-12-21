@@ -1,13 +1,13 @@
 import { StrictMode } from "react";
-import { compileArtifact } from "../../v2/compiler.js";
-import { retryCheckout } from "../../__tests__/v2-sequence-fixture.js";
-import { ThroughlineGraphPlayer } from "../graph-player.js";
+import { compileArtifact } from "../../v2/compiler";
+import { retryCheckout } from "../../__tests__/v2-sequence-fixture";
+import { ThroughlineGraphPlayer } from "../graph-player";
 import { afterEach, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
-import { compile } from "../../domains/registry.js";
-import { ThroughlinePlayer } from "../player.js";
-import { ThroughlineScenarios } from "../scenarios.js";
-import { closePlayerPanel, openPlayerPanel } from "./player-actions.js";
+import { compile } from "../../domains/registry";
+import { ThroughlinePlayer } from "../player";
+import { ThroughlineScenarios } from "../scenarios";
+import { closePlayerPanel, openPlayerPanel } from "./player-actions";
 
 const trace = compile(
 	'```thl flow\nnode n "Number" = 0\nstep "One"\n set n = 1\nstep "Two"\n set n = 2\n```',

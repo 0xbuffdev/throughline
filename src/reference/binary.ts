@@ -1,5 +1,6 @@
-import type { VisualArtifact } from "../v2/model.js";
-import { known, step, write, type ReferenceExample } from "./model.js";
+import { binaryLesson } from "./lessons";
+import type { VisualArtifact } from "../v2/model";
+import { known, step, write, type ReferenceExample } from "./model";
 
 /**
  * Four-bit unsigned ripple-carry addition. The leading fifth bit is explicit.
@@ -62,25 +63,4 @@ const artifact: VisualArtifact = {
 	views: [{ kind: "state-table", priority: 0 }, { kind: "graph", priority: 1 }],
 };
 
-export const binaryReference: ReferenceExample = {
-	id: "binary",
-	title: "Binary addition",
-	description: "Inspect each low-to-high bit write and carry in a 4-bit addition.",
-	artifact,
-	explanation: "Add 1011₂ (11) to 0110₂ (6), starting at the least significant bit. The output bits, right to left, are 1, 0, 0 and 0. A carry-out of 1 remains after the highest operand bit, so the full five-bit result is 10001₂ = 17. Each carry and output bit is an explicit modeled write.",
-	questions: [
-		{ id: "binaryFirstCarry", question: "At which bit position does the first carry become 1?",
-			expectedAnswer: "At bit 1 from the right: 1 + 1 + 0 yields bit 0 and carry 1.",
-			evidenceEventIds: ["sumBit1", "carryBit1"] },
-		{ id: "binaryWidth", question: "Why is the answer five bits wide?",
-			expectedAnswer: "The most significant 4-bit addition produces a carry-out of 1, which is explicitly stored as the leading fifth bit.",
-			evidenceEventIds: ["carryBit3", "leadingCarry"] },
-		{ id: "binaryTotal", question: "What is the exact unsigned decimal result?",
-			expectedAnswer: "17; 11 + 6 = 17, represented as 10001 in binary.",
-			evidenceEventIds: ["leadingCarry", "decimalSum"] },
-	],
-	caveats: [
-		"This is unsigned 4-bit operand arithmetic with a five-bit result, not signed two's-complement addition or overflow behavior for a fixed-width machine.",
-		"The relation lines indicate operand dependencies; no bus transfer or hardware propagation timing is modeled.",
-	],
-};
+export const binaryReference: ReferenceExample = { ...binaryLesson, artifact };

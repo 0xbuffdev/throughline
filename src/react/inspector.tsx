@@ -1,6 +1,6 @@
 import type * as React from "react";
-import type { Frame } from "../model.js";
-import { visibleScene } from "../scene.js";
+import type { Frame } from "../model";
+import { visibleScene } from "../scene";
 
 interface StateInspectorProps {
 	frame: Frame;

@@ -1,55 +1,17 @@
-import { compileArtifact } from "./compiler.js";
-import type { ValidatedArtifact } from "./model.js";
-import { ArtifactValidationError, parseArtifactJson, serializeArtifact, validateArtifact } from "./validator.js";
-import { sha256Text } from "./sha256.js";
+import { compileArtifact } from "./compiler";
+import type { ValidatedArtifact } from "./model";
+import { ArtifactValidationError, parseArtifactJson, serializeArtifact, validateArtifact } from "./validator";
+import { sha256Text } from "./sha256";
 
-export type IntentBlock = Readonly<{ body: string }>;
+import {
+	artifactRelativePath, normalizeThlBody, parseIntentBlock, authoringFailure as reject, ThroughlineAuthoringError, type IntentBlock,
+} from "../host/authoring";
+
+export { artifactRelativePath, normalizeThlBody, parseIntentBlock, ThroughlineAuthoringError };
+export type { IntentBlock, AuthoringErrorCode } from "../host/authoring";
 export type ThlBody =
 	| Readonly<{ kind: "intent"; value: IntentBlock }>
 	| Readonly<{ kind: "artifact"; value: ValidatedArtifact }>;
-
-export type AuthoringErrorCode =
-	| "THL_EMPTY" | "THL_INTENT_LIMIT" | "THL_LIMIT" | "THL_UNICODE" | "THL_SYNTAX"
-	| "THL_UNSUPPORTED_DOCUMENT" | "THL_PATH" | "THL_MANIFEST"
-	| "THL_UNRESOLVED" | "THL_UNREVIEWED" | "THL_DIGEST" | "THL_LOADER";
-
-export class ThroughlineAuthoringError extends Error {
-	constructor(public readonly code: AuthoringErrorCode, message: string) {
-		super(code + ": " + message);
-		this.name = "ThroughlineAuthoringError";
-	}
-}
-
-function reject(code: AuthoringErrorCode, message: string): never {
-	throw new ThroughlineAuthoringError(code, message);
-}
-
-export function normalizeThlBody(body: string): string {
-	if (typeof body !== "string") reject("THL_SYNTAX", "expected a string body");
-	// Never let UTF-8 TextEncoder silently replace malformed Unicode before hashing.
-	for (let i = 0; i < body.length; i++) {
-		const code = body.charCodeAt(i);
-		if (code >= 0xd800 && code <= 0xdbff) {
-			const low = body.charCodeAt(++i);
-			if (!(low >= 0xdc00 && low <= 0xdfff))
-				reject("THL_UNICODE", "lone high surrogate in thl text");
-		} else if (code >= 0xdc00 && code <= 0xdfff) {
-			reject("THL_UNICODE", "lone low surrogate in thl text");
-		}
-	}
-	return body.replace(/\r\n?/g, "\n");
-}
-
-/** Parse inert descriptive intent. It is not an executable language. */
-export function parseIntentBlock(markdownBody: string): IntentBlock {
-	const body = normalizeThlBody(markdownBody);
-	if (body.length > 262_144)
-		reject("THL_INTENT_LIMIT", "prose intent exceeds 262,144 UTF-16 units");
-	if (!body.trim()) reject("THL_EMPTY", "thl body cannot be empty");
-	if (body.trimStart().startsWith("{"))
-		reject("THL_SYNTAX", "opening brace selects strict JSON, not prose intent");
-	return Object.freeze({ body });
-}
 
 /**
  * The first non-whitespace character is the only branch selector.
@@ -101,28 +63,6 @@ function dataRecord(input: unknown, keys: readonly string[], description: string
 		Object.defineProperty(record, key, { value: descriptor.value, enumerable: true });
 	}
 	return record;
-}
-
-/** Normalize validated, repository-relative POSIX document/artifact paths. */
-export function artifactRelativePath(path: string): string {
-	if (typeof path !== "string" || !path || path.length > 4096 ||
-		path.startsWith("/") || path.includes("\\") ||
-		/^[A-Za-z][A-Za-z0-9+.-]*:/.test(path) || path.includes("\0"))
-		reject("THL_PATH", "expected a repository-relative POSIX path");
-	let decoded: string;
-	try { decoded = decodeURIComponent(path); }
-	catch { return reject("THL_PATH", "invalid percent escape in repository path"); }
-	if (decoded.startsWith("/") || decoded.includes("\\") || decoded.includes("\0") ||
-		/^[A-Za-z][A-Za-z0-9+.-]*:/.test(decoded))
-		reject("THL_PATH", "unsafe decoded repository path");
-	for (const segment of decoded.split("/")) {
-		if (segment === "" || segment === "." || segment === ".." || /[\u0000-\u001f]/.test(segment))
-			reject("THL_PATH", "empty, dot or traversal path segment");
-	}
-	// Reject encoded separators and ambiguous aliases, not just literal ../.
-	if (decoded !== path)
-		reject("THL_PATH", "percent-encoded path components are not allowed");
-	return path;
 }
 
 // Only our own detached/frozen manifests are trusted cache keys. Raw mutable

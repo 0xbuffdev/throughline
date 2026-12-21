@@ -1,7 +1,7 @@
-import { routeEdges } from "../layout/edges.js";
-import type { Box, Layout } from "../layout/types.js";
-import type { CompiledTrace, Id, ViewDescriptor } from "./model.js";
-import { summarizeCell } from "./value-summary.js";
+import { routeEdges } from "../layout/edges";
+import type { Box, Layout } from "../layout/types";
+import type { CompiledTrace, Id, ViewDescriptor } from "./model";
+import { summarizeCell } from "./value-summary";
 
 /**
  * Reuse the tested, pure v1 edge routing geometry algorithm, *not* a v1

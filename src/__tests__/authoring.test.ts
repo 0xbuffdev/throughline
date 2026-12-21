@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { parseProgram } from "../authoring.js";
-import { parseThl } from "../dsl.js";
-import { ProgramError } from "../model.js";
+import { parseProgram } from "../authoring";
+import { parseThl } from "../dsl";
+import { ProgramError } from "../model";
 
 const program = (source: string) => parseProgram(parseThl(source)!);
 

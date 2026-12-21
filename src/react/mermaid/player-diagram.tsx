@@ -1,17 +1,17 @@
 import type * as React from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { Box } from "../../layout/types.js";
-import type { Camera } from "../../layout/viewport.js";
+import type { Box } from "../../layout/types";
+import type { Camera } from "../../layout/viewport";
 import {
 	cameraViewBox, fitCamera, fitScale, focusCamera, panCamera, zoomCamera,
-} from "../../v2/graph-viewport.js";
-import type { DiagramRendererProps } from "../graph-player.js";
-import { PlayerIcon } from "../player-icons.js";
-import { graphProof, property, sequenceProof, type DiagramProof } from "./adapter.js";
-import type { ReadonlyCell } from "../../v2/model.js";
-import { summarizeCell } from "../value-display.js";
-import { animateTransfers, paintRoutes } from "./motion.js";
-import { renderProof, type RenderedDiagram } from "./render.js";
+} from "../../v2/graph-viewport";
+import type { DiagramRendererProps } from "../graph-player";
+import { PlayerIcon } from "../player-icons";
+import { graphProof, property, sequenceProof, type DiagramProof } from "./adapter";
+import type { ReadonlyCell } from "../../v2/model";
+import { summarizeCell } from "../value-display";
+import { animateTransfers, paintRoutes } from "./motion";
+import { renderProof, type RenderedDiagram } from "./render";
 
 const PARTICIPANT_LIMIT = 64;
 const RELATION_LIMIT = 160;

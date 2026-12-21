@@ -1,4 +1,4 @@
-import type { ReadonlyCell, ReadonlyJsonValue, QueryCell } from "./model.js";
+import type { ReadonlyCell, ReadonlyJsonValue, QueryCell } from "./model";
 
 /** Bounded summaries describe shape, never synthesize domain meaning. */
 export function summarizeValue(value: ReadonlyJsonValue): string {

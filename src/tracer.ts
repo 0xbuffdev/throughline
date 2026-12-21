@@ -1,4 +1,4 @@
-import { COMPILATION_LIMITS, createBudget } from "./limits.js";
+import { COMPILATION_LIMITS, createBudget } from "./limits";
 import type {
 	Beat,
 	Entity,
@@ -7,9 +7,9 @@ import type {
 	Program,
 	Value,
 	View,
-} from "./model.js";
-import { ProgramError } from "./model.js";
-import { getAt, parseTarget, setAt } from "./path.js";
+} from "./model";
+import { ProgramError } from "./model";
+import { getAt, parseTarget, setAt } from "./path";
 
 export type StepApi = {
 	set(target: string, value: Value): void;

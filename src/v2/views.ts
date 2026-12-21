@@ -1,9 +1,9 @@
-import { inspectedTrace } from "./inspector.js";
+import { inspectedTrace } from "./inspector";
 import type {
 	ReadonlyCell, Id, ReadonlyOrigin, ReadonlyRelation, ReadonlySemanticEvent, SourceIds, TraceInspector, ViewDescriptor,
 	ViewItem, ViewKind, ViewRequest, ValidatedArtifact,
-} from "./model.js";
-import { TraceQueryError } from "./inspector.js";
+} from "./model";
+import { TraceQueryError } from "./inspector";
 
 /** Pure v2 rendering; these are *presentation* identities, not model IDs. */
 const nodeId = (index: number): Id => "node_" + index;

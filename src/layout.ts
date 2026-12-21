@@ -1,14 +1,14 @@
-import { nestLayout } from "./layout/hierarchy.js";
-import { routeEdges } from "./layout/edges.js";
-import { assignRanks } from "./layout/ranks.js";
-import type { Box, Layout } from "./layout/types.js";
-import { presentValue } from "./layout/value.js";
-import type { Entity, GroupLayout, Relation, Trace } from "./model.js";
-import { parseTarget } from "./path.js";
-import type { ProjectedScene } from "./scene.js";
+import { nestLayout } from "./layout/hierarchy";
+import { routeEdges } from "./layout/edges";
+import { assignRanks } from "./layout/ranks";
+import type { Box, Layout } from "./layout/types";
+import { presentValue } from "./layout/value";
+import type { Entity, GroupLayout, Relation, Trace } from "./model";
+import { parseTarget } from "./path";
+import type { ProjectedScene } from "./scene";
 
-export { effectiveView, format } from "./layout/measure.js";
-export type { Box, Edge, Layout, Pt } from "./layout/types.js";
+export { effectiveView, format } from "./layout/measure";
+export type { Box, Edge, Layout, Pt } from "./layout/types";
 
 const PAD = 8;
 const GAP = 18;

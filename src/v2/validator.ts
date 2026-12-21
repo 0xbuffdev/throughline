@@ -1,3 +1,4 @@
+import { encodeJson } from "../canonical-json";
 import {
 	ARTIFACT_LIMITS,
 	ARTIFACT_SCHEMA_VERSION,
@@ -5,7 +6,7 @@ import {
 	type Path,
 	type VisualArtifact,
 	type ValidatedArtifact,
-} from "./model.js";
+} from "./model";
 
 /** A data-only error: paths refer to input fields, never evaluated code. */
 export class ArtifactValidationError extends Error {
@@ -641,29 +642,7 @@ export function parseArtifactJson(source: string): ValidatedArtifact {
 	return finishArtifact(decodeStrictJson(source, new Budget()));
 }
 
-/**
- * Encode already-validated JSON data without passing objects/arrays to
- * JSON.stringify: even ordinary arrays inherit Object.prototype.toJSON.
- * Primitive encoding is safe; key sorting provides canonical object order.
- */
-export function encodeJson(value: unknown): string {
-	if (value === null || typeof value !== "object")
-		return JSON.stringify(value);
-	if (Array.isArray(value)) {
-		let output = "[";
-		for (let i = 0; i < value.length; i++)
-			output += (i ? "," : "") + encodeJson(value[i]);
-		return output + "]";
-	}
-	let output = "{";
-	let first = true;
-	for (const key of Object.keys(value).sort()) {
-		output += (first ? "" : ",") + JSON.stringify(key) + ":" +
-			encodeJson((value as RecordValue)[key]);
-		first = false;
-	}
-	return output + "}";
-}
+export { encodeJson };
 
 /** Stable key-ordered UTF-8-safe JSON. Frames are compiler output, never input. */
 export function serializeArtifact(input: ValidatedArtifact): string {
