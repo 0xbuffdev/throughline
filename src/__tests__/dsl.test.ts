@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { compile, compileAst } from "../domains/registry.js";
-import { ProgramError } from "../model.js";
-import { parseThl } from "../dsl.js";
+import { compile, compileAst } from "../domains/registry";
+import { ProgramError } from "../model";
+import { parseThl } from "../dsl";
 
 const FLOW = 'node a "A" = 1\nstep "Read"\nfocus a';
 

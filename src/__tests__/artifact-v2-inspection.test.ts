@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 import {
 	ArtifactValidationError, compileArtifact, inspectTrace, projectInspection,
 	serializeArtifact, TraceQueryError, type VisualArtifact,
-} from "../index.js";
-import { distributedGraph } from "./v2-graph-fixture.js";
-import { retryCheckout } from "./v2-sequence-fixture.js";
-import { claimHeavyInspection } from "./v2-claims-fixture.js";
+} from "../index";
+import { distributedGraph } from "./v2-graph-fixture";
+import { retryCheckout } from "./v2-sequence-fixture";
+import { claimHeavyInspection } from "./v2-claims-fixture";
 
 function example(): VisualArtifact {
 	const source = distributedGraph();

@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { EXAMPLES } from "../../examples.js";
-import { compileArtifact } from "../../v2/compiler.js";
-import { ThroughlineGraphPlayer } from "../graph-player.js";
+import { EXAMPLES } from "../../examples";
+import { compileArtifact } from "../../v2/compiler";
+import { ThroughlineGraphPlayer } from "../graph-player";
 import "../../styles/throughline.css";
 
 /**

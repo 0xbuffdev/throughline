@@ -1,4 +1,4 @@
-import type { VisualArtifact } from "../v2/model.js";
+import type { VisualArtifact } from "../v2/model";
 
 /**
  * Loss of an acknowledgement is a scenario question, NOT a proven event.

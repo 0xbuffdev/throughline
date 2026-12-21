@@ -1,9 +1,9 @@
 import {
 	artifactRelativePath, parseThlBody, resolveParsedThlBody, ThroughlineAuthoringError, validateSidecarManifest,
 	type MaterializationOptions, type SidecarManifest,
-} from "../v2/authoring.js";
-import { ArtifactValidationError, serializeArtifact } from "../v2/validator.js";
-import { AUTHORING_LIMITS, DocumentAuthoringBudget } from "../v2/authoring-limits.js";
+} from "../v2/authoring";
+import { ArtifactValidationError, serializeArtifact } from "../v2/validator";
+import { AUTHORING_LIMITS, DocumentAuthoringBudget } from "../v2/authoring-limits";
 
 /** Dependency-free structural mdast and VFile contract. */
 type MarkdownNode = {

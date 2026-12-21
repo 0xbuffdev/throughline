@@ -1,4 +1,4 @@
-import type { ValueLayout } from "./value.js";
+import type { ValueLayout } from "./value";
 
 export type Pt = [number, number];
 export type Box = Pick<ValueLayout, "w" | "h"> & { x: number; y: number };

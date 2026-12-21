@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { compileProgram } from "../../compiler.js";
-import { parseThl } from "../../dsl.js";
-import { ProgramError } from "../../model.js";
-import { buildBindings, parseBindings } from "../bindings.js";
+import { compileProgram } from "../../compiler";
+import { parseThl } from "../../dsl";
+import { ProgramError } from "../../model";
+import { buildBindings, parseBindings } from "../bindings";
 
 const params = (source: string) => parseBindings(parseThl(source)!);
 const build = (source: string) => buildBindings(params(source));

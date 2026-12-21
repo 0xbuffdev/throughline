@@ -1,10 +1,10 @@
-import { layoutGraph } from "../../v2/graph-layout.js";
+import { layoutGraph } from "../../v2/graph-layout";
 import { expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { compileArtifact } from "../../v2/compiler.js";
-import { distributedGraph } from "../../__tests__/v2-graph-fixture.js";
-import { ThroughlineGraphPlayer } from "../graph-player.js";
+import { compileArtifact } from "../../v2/compiler";
+import { distributedGraph } from "../../__tests__/v2-graph-fixture";
+import { ThroughlineGraphPlayer } from "../graph-player";
 import "../../styles/throughline.css";
 
 const trace = () => compileArtifact(distributedGraph());

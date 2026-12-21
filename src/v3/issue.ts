@@ -1,4 +1,4 @@
-import type { Issue, Occurrence } from "./model.js";
+import type { Issue, Occurrence } from "./model";
 
 /** SC-01 diagnostics for checks on structurally validated data. */
 export class SemanticError extends Error {

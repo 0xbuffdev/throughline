@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { render } from "vitest-browser-react";
-import { ThroughlineEmbed } from "../index.js";
+import { ThroughlineEmbed } from "../index";
 import "../../styles/throughline.css";
 
 const artifact = (start: number, end: number) => JSON.stringify({

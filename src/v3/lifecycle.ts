@@ -1,8 +1,8 @@
-import { encodeJson } from "../canonical-json.js";
-import { reject } from "./issue.js";
-import type { Cell, Content, Id, Occurrence, QueryCell, Step, Write } from "./model.js";
-import type { Declarations } from "./declarations.js";
-import type { Boundary } from "./state.js";
+import { encodeJson } from "../canonical-json";
+import { reject } from "./issue";
+import type { Cell, Content, Id, Occurrence, QueryCell, Step, Write } from "./model";
+import type { Declarations } from "./declarations";
+import type { Boundary } from "./state";
 
 function pointer(cell: QueryCell) {
 	if (cell.status !== "known") return undefined;

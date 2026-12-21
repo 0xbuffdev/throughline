@@ -5,7 +5,7 @@ import {
 	formatWorkbenchSource,
 	markdownForSource,
 	unwrapThlFence,
-} from "./workbench.js";
+} from "./workbench";
 
 describe("public playground authoring boundary", () => {
 	it("validates and compiles an editable schema-2 artifact", () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { compileProgram } from "../../compiler.js";
-import { parseThl } from "../../dsl.js";
-import { buildCallstack, parseCallstack } from "../callstack.js";
+import { compileProgram } from "../../compiler";
+import { parseThl } from "../../dsl";
+import { buildCallstack, parseCallstack } from "../callstack";
 
 const params = (source: string) => parseCallstack(parseThl(source)!);
 const build = (source: string) => buildCallstack(params(source));

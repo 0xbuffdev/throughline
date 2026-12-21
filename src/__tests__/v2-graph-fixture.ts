@@ -1,4 +1,4 @@
-import type { VisualArtifact } from "../v2/model.js";
+import type { VisualArtifact } from "../v2/model";
 
 /**
  * Shared truth fixture for pure, React/browser and SSR acceptance tests.

@@ -1,6 +1,6 @@
-import type { Artifact } from "../../v3/model.js";
-import { matrixLesson } from "../lessons.js";
-import { known, list, record, relation, seed, step, write } from "./facts.js";
+import type { Artifact } from "../../v3/model";
+import { matrixLesson } from "../lessons";
+import { known, list, record, relation, seed, step, write } from "./facts";
 
 /** A 2×2 calculation with each dot product independently testable. */
 const matrix = (rows: number[][]) => list(...rows.map(row => list(...row.map(known))));

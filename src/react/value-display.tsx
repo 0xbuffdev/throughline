@@ -1,13 +1,13 @@
 import type * as React from "react";
 import { useMemo, useState } from "react";
-import type { ReadonlyCell, ReadonlyJsonValue, QueryCell } from "../v2/model.js";
-import { encodeJson } from "../v2/validator.js";
+import type { ReadonlyCell, ReadonlyJsonValue, QueryCell } from "../v2/model";
+import { encodeJson } from "../v2/validator";
 
 const PREVIEW = 150;
 const EXACT_PART = 1024;
 
-export { summarizeCell } from "../v2/value-summary.js";
-import { summarizeValue, summarizeCell } from "../v2/value-summary.js";
+export { summarizeCell } from "../v2/value-summary";
+import { summarizeValue, summarizeCell } from "../v2/value-summary";
 
 export function nodeValueLines(cell: ReadonlyCell | null): readonly string[] {
  return [summarizeCell(cell)];

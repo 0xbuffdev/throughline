@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { compile } from "../domains/registry.js";
-import { EXAMPLES } from "../legacy-examples.js";
-import { projectLayout, composeTrace } from "../layout.js";
-import { projectScene } from "../scene.js";
+import { compile } from "../domains/registry";
+import { EXAMPLES } from "../legacy-examples";
+import { projectLayout, composeTrace } from "../layout";
+import { projectScene } from "../scene";
 
 const source = `\`\`\`thl flow
 group "First" as tree

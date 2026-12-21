@@ -6,7 +6,7 @@ import {
 import type { BigIntStats } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { artifactRelativePath } from "../v2/authoring.js";
+import { artifactRelativePath } from "../v2/authoring";
 
 export class TrustedFileError extends Error {
 	constructor(

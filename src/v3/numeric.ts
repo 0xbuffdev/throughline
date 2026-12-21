@@ -1,5 +1,5 @@
-import type { Cell, Checked, Numeric, Occurrence, Word } from "./model.js";
-import { reject } from "./issue.js";
+import type { Cell, Checked, Numeric, Occurrence, Word } from "./model";
+import { reject } from "./issue";
 
 const COEFFICIENT = /^(?:0|-?[1-9][0-9]{0,77})$/;
 

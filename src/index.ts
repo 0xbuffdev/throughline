@@ -5,7 +5,7 @@
 export {
 	ARTIFACT_LIMITS,
 	ARTIFACT_SCHEMA_VERSION,
-} from "./v2/model.js";
+} from "./v2/model";
 export type {
 	CausalEvidence,
 	Cell,
@@ -46,39 +46,39 @@ export type {
 	ViewItem,
 	ViewKind,
 	ViewRequest,
-} from "./v2/model.js";
+} from "./v2/model";
 export {
 	ArtifactValidationError,
 	parseArtifactJson,
 	serializeArtifact,
 	validateArtifact,
-} from "./v2/validator.js";
+} from "./v2/validator";
 
 /** Pure schema-2 atomic replay; no legacy domain compatibility layer. */
-export { compileArtifact, ArtifactCompilationError } from "./v2/compiler.js";
+export { compileArtifact, ArtifactCompilationError } from "./v2/compiler";
 
 /** Pure indexed schema-2 queries with no React, network or legacy adapter. */
-export { inspectTrace, TraceQueryError } from "./v2/inspector.js";
+export { inspectTrace, TraceQueryError } from "./v2/inspector";
 
 /** Renderer-independent, source-linked v2 graph/placeholder projection. */
-export { projectView } from "./v2/views.js";
+export { projectView } from "./v2/views";
 
 /** Pure renderer-independent Explain/Inspect projection; trusted v2 indexes only. */
-export { projectInspection } from "./v2/inspection.js";
+export { projectInspection } from "./v2/inspection";
 export type {
 	InspectionChapter, InspectionClaim, InspectionEvidence, InspectionFocus,
 	InspectionRecorded,
 	InspectionRelation, InspectionRequest, InspectionSelection, InspectionStateRow,
 	InspectionView,
-} from "./v2/inspection.js";
+} from "./v2/inspection";
 
 /** Single unqualified thl authoring surface: strict JSON or reviewed prose. */
 export {
 	ThroughlineAuthoringError, normalizeThlBody, parseIntentBlock, parseThlBody,
 	artifactRelativePath, validateSidecarManifest, resolveThlBody, artifactSha256,
-} from "./v2/authoring.js";
+} from "./v2/authoring";
 export type {
 	IntentBlock, ThlBody, SidecarEntry, SidecarManifest, MaterializationOptions,
 	AuthoringErrorCode,
-} from "./v2/authoring.js";
-export { sha256Text } from "./v2/sha256.js";
+} from "./v2/authoring";
+export { sha256Text } from "./v2/sha256";

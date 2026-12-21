@@ -11,7 +11,7 @@ import {
 	type Cell,
 	type SemanticEvent,
 	type VisualArtifact,
-} from "../index.js";
+} from "../index";
 
 const authored = (): VisualArtifact => ({
 	schemaVersion: 2,
@@ -485,8 +485,8 @@ describe("TL-U03 — compiler resource-boundary regression", () => {
 describe("Compiled state depth boundary", () => {
 	it("allows depth 32 and rejects a nested replacement that makes state unreachable", () => {
 		const input = authored();
-		const nested = (count: number): import("../index.js").JsonValue => {
-			let value: import("../index.js").JsonValue = 0;
+		const nested = (count: number): import("../index").JsonValue => {
+			let value: import("../index").JsonValue = 0;
 			for (let i = 0; i < count; i++) value = { a: value };
 			return value;
 		};
@@ -508,8 +508,8 @@ describe("Compiled state depth boundary", () => {
 
 it("keeps mixed record/array replacements inspectable at the depth ceiling", () => {
 	const input = authored();
-	const wrap = (path: (string | number)[]): import("../index.js").JsonValue =>
-		path.reduceRight<import("../index.js").JsonValue>((value, key) =>
+	const wrap = (path: (string | number)[]): import("../index").JsonValue =>
+		path.reduceRight<import("../index").JsonValue>((value, key) =>
 			typeof key === "number" ? [value] : { [key]: value }, 42);
 	const path = Array.from({ length: 32 }, (_, i) => i % 2 ? 0 : "a");
 	input.initialState.worker = { status: "known", value: wrap(path.slice(0, 24)) };

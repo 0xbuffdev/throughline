@@ -1,6 +1,6 @@
-import { SemanticError, reject } from "./issue.js";
-import { encodeJson } from "../canonical-json.js";
-import { MAX_BYTES, MAX_DEPTH, MAX_INPUT_UNITS } from "./budget.js";
+import { SemanticError, reject } from "./issue";
+import { encodeJson } from "../canonical-json";
+import { MAX_BYTES, MAX_DEPTH, MAX_INPUT_UNITS } from "./budget";
 
 // Use intrinsic typed-array accessors. A shadow byteLength field must never
 // defeat the input limit, and a proxy must fail before its traps can run.

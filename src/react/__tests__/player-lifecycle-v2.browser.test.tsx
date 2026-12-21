@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { compileArtifact } from "../../v2/compiler.js";
-import { retryCheckout } from "../../__tests__/v2-sequence-fixture.js";
-import { ThroughlineGraphPlayer } from "../graph-player.js";
+import { compileArtifact } from "../../v2/compiler";
+import { retryCheckout } from "../../__tests__/v2-sequence-fixture";
+import { ThroughlineGraphPlayer } from "../graph-player";
 import "../../styles/throughline.css";
 
 it("uses automatic roving tab activation and leaves the tablist with Tab", async () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { compileProgram } from "../../compiler.js";
-import { parseThl } from "../../dsl.js";
-import { buildMatrix, parseMatrix } from "../matrix.js";
+import { compileProgram } from "../../compiler";
+import { parseThl } from "../../dsl";
+import { buildMatrix, parseMatrix } from "../matrix";
 
 const params = (source: string) => parseMatrix(parseThl(source)!);
 const build = (source: string) => buildMatrix(params(source));

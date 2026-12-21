@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type * as React from "react";
-import type { Id, ViewDescriptor, ViewItem } from "../v2/model.js";
-import { laneCenter, type SequenceActor } from "../v2/sequence-layout.js";
+import type { Id, ViewDescriptor, ViewItem } from "../v2/model";
+import { laneCenter, type SequenceActor } from "../v2/sequence-layout";
 
 function field(item: ViewItem, key: string): unknown {
 	const value = item.data;

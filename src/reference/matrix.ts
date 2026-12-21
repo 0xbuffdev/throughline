@@ -1,6 +1,6 @@
-import { matrixLesson } from "./lessons.js";
-import type { VisualArtifact } from "../v2/model.js";
-import { known, step, write, type ReferenceExample } from "./model.js";
+import { matrixLesson } from "./lessons";
+import type { VisualArtifact } from "../v2/model";
+import { known, step, write, type ReferenceExample } from "./model";
 
 /** A 2×2 calculation with each dot product independently testable. */
 const left = [[1, 2], [3, 4]];

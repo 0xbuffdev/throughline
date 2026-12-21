@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { Cell, Checked, Content, Numeric, Occurrence, Path, Write } from "../v3/model.js";
-import { SemanticError } from "../v3/issue.js";
-import { coefficient, verifyCheck } from "../v3/numeric.js";
-import { captureSelection, selectionAt, verifySelectionRead, type Snapshot, type Snapshots } from "../v3/selection.js";
+import type { Cell, Checked, Content, Numeric, Occurrence, Path, Write } from "../v3/model";
+import { SemanticError } from "../v3/issue";
+import { coefficient, verifyCheck } from "../v3/numeric";
+import { captureSelection, selectionAt, verifySelectionRead, type Snapshot, type Snapshots } from "../v3/selection";
 
 const known = (value: Content): Cell => ({ status: "known", value });
 const word = (n: number | bigint, width = 8, signed = true, overflow: "checked" | "wrap" = "checked"): Cell =>

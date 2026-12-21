@@ -1,6 +1,6 @@
-import type { Artifact, Cell } from "../../../v3/model.js";
-import { known, seed, write } from "../facts.js";
-import { at, event, frame, model, statements } from "./facts.js";
+import type { Artifact, Cell } from "../../../v3/model";
+import { known, seed, write } from "../facts";
+import { at, event, frame, model, statements } from "./facts";
 
 export function bindingsTrace(): Artifact {
 	const { sources, spans } = statements([

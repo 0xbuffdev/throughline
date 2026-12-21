@@ -1,6 +1,6 @@
-import { routeEdges } from "./edges.js";
-import type { Box, Layout } from "./types.js";
-import type { Trace } from "../model.js";
+import { routeEdges } from "./edges";
+import type { Box, Layout } from "./types";
+import type { Trace } from "../model";
 
 type Placed = {
 	w: number;

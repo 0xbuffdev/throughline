@@ -1,11 +1,11 @@
-import type { SceneGroup } from "../model.js";
+import type { SceneGroup } from "../model";
 import type {
 	ProjectedEdge,
 	ProjectedGroup,
 	ProjectedNode,
 	ProjectedScene,
 	ProjectionOptions,
-} from "../scene.js";
+} from "../scene";
 
 const groupKey = (group: SceneGroup): string => group.id ?? group.name;
 const summaryId = (id: string): string => `group:${id}`;

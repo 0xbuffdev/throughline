@@ -1,6 +1,6 @@
-import { sha256Text } from "../sha256.js";
-import { reject } from "./issue.js";
-import type { Action, Artifact, Cell, Chapter, Fact, Occurrence, Operand, Span, Target } from "./model.js";
+import { sha256Text } from "../sha256";
+import { reject } from "./issue";
+import type { Action, Artifact, Cell, Chapter, Fact, Occurrence, Operand, Span, Target } from "./model";
 
 function index<T extends { readonly id: string }>(items: readonly T[] = []) {
 	return new Map(items.map(item => [item.id, item]));

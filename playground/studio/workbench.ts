@@ -3,8 +3,8 @@ import {
 	ThroughlineAuthoringError,
 	compileArtifact,
 	parseThlBody,
-} from "../../src/index.js";
-import type { CompiledTrace } from "../../src/v2/model.js";
+} from "../../src/index";
+import type { CompiledTrace } from "../../src/v2/model";
 
 /**
  * The public playground deliberately uses the *same* strict read-side

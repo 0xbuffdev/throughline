@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { parseProgram } from "../authoring.js";
-import { compileProgram, validateProgram } from "../compiler.js";
-import { parseThl } from "../dsl.js";
-import type { Program } from "../model.js";
-import { ProgramError } from "../model.js";
+import { parseProgram } from "../authoring";
+import { compileProgram, validateProgram } from "../compiler";
+import { parseThl } from "../dsl";
+import type { Program } from "../model";
+import { ProgramError } from "../model";
 
 const program = (source: string) => parseProgram(parseThl(source)!);
 

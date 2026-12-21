@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { bindingsTrace } from "../reference/semantic/witnesses/bindings.js";
-import { callsTrace } from "../reference/semantic/witnesses/calls.js";
-import { carryTrace } from "../reference/semantic/witnesses/carry.js";
-import { productsTrace } from "../reference/semantic/witnesses/products.js";
-import { compileBytes, compileTrusted } from "../v3/compiler.js";
-import type { Artifact, Path } from "../v3/model.js";
+import { bindingsTrace } from "../reference/semantic/witnesses/bindings";
+import { callsTrace } from "../reference/semantic/witnesses/calls";
+import { carryTrace } from "../reference/semantic/witnesses/carry";
+import { productsTrace } from "../reference/semantic/witnesses/products";
+import { compileBytes, compileTrusted } from "../v3/compiler";
+import type { Artifact, Path } from "../v3/model";
 
 function inspect(input: Artifact) {
 	const trace = compileTrusted(input);

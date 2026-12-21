@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { parseProgram } from "../authoring.js";
-import { compileProgram } from "../compiler.js";
-import { describeFrame } from "../describe.js";
-import { parseThl } from "../dsl.js";
-import type { Frame } from "../model.js";
+import { parseProgram } from "../authoring";
+import { compileProgram } from "../compiler";
+import { describeFrame } from "../describe";
+import { parseThl } from "../dsl";
+import type { Frame } from "../model";
 
 const trace = (source: string) =>
 	compileProgram(parseProgram(parseThl(source)!));

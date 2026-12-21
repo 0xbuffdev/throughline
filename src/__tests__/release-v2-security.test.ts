@@ -5,7 +5,7 @@ import { expect, it } from "vitest";
 import {
 	artifactRelativePath, compileArtifact, parseArtifactJson, projectView,
 	inspectTrace, serializeArtifact, type JsonValue, type VisualArtifact,
-} from "../index.js";
+} from "../index";
 
 /**
  * TL-U18 security/property sweep. Every source is constructed from a valid,

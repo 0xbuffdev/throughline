@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "vitest";
-import { EXAMPLES } from "../reference/semantic/index.js";
-import { compileBytes, compileTrusted } from "../v3/compiler.js";
-import type { Path } from "../v3/model.js";
+import { EXAMPLES } from "../reference/semantic/index";
+import { compileBytes, compileTrusted } from "../v3/compiler";
+import type { Path } from "../v3/model";
 
 // Pin the reference inputs independently of the compiler's own digest function.
 const digests = new Map([

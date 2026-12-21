@@ -1,6 +1,6 @@
-import { validateProgram } from "./compiler.js";
-import { sourceLines } from "./domains/lines.js";
-import type { ThlBlock } from "./dsl.js";
+import { validateProgram } from "./compiler";
+import { sourceLines } from "./domains/lines";
+import type { ThlBlock } from "./dsl";
 import {
 	type Beat,
 	GROUP_LAYOUTS,
@@ -10,8 +10,8 @@ import {
 	type Value,
 	VIEWS,
 	type View,
-} from "./model.js";
-import { parseTarget } from "./path.js";
+} from "./model";
+import { parseTarget } from "./path";
 
 export function parseProgram(ast: ThlBlock): Program {
 	const program: Program = {

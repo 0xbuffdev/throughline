@@ -1,7 +1,7 @@
 import type * as React from "react";
 import { useEffect, useRef, useState } from "react";
-import type { Layout } from "../layout/types.js";
-import { format } from "../layout/measure.js";
+import type { Layout } from "../layout/types";
+import { format } from "../layout/measure";
 import {
 	cameraViewBox,
 	constrainCamera,
@@ -13,13 +13,13 @@ import {
 	zoomCamera,
 	type Camera,
 	type Point,
-} from "../layout/viewport.js";
-import type { Frame, Trace } from "../model.js";
-import { projectLayout } from "../layout.js";
-import { projectScene } from "../scene.js";
-import type { TraceProgress } from "../scene/progress.js";
-import { parseTarget } from "../path.js";
-import { TraceScene } from "./scene.js";
+} from "../layout/viewport";
+import type { Frame, Trace } from "../model";
+import { projectLayout } from "../layout";
+import { projectScene } from "../scene";
+import type { TraceProgress } from "../scene/progress";
+import { parseTarget } from "../path";
+import { TraceScene } from "./scene";
 
 type Gesture = {
 	camera: Camera;

@@ -1,6 +1,6 @@
-import type { Frame, Trace } from "../model.js";
-import { format } from "../layout/measure.js";
-import type { ThroughlineGuidance } from "./guidance.js";
+import type { Frame, Trace } from "../model";
+import { format } from "../layout/measure";
+import type { ThroughlineGuidance } from "./guidance";
 
 /** Only authored text and authored transfers are narrated; never infer causes. */
 export function narrationText(frame: Frame, trace: Trace, guidance?: ThroughlineGuidance): string {

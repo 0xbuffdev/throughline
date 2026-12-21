@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { compileProgram, validateProgram } from "../compiler.js";
-import { compile } from "../domains/registry.js";
-import { composeTrace, projectLayout } from "../layout.js";
-import { projectScene } from "../scene.js";
+import { compileProgram, validateProgram } from "../compiler";
+import { compile } from "../domains/registry";
+import { composeTrace, projectLayout } from "../layout";
+import { projectScene } from "../scene";
 
 const source = [
 	"```thl flow",

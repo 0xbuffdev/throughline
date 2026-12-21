@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { compileArtifact, inspectTrace, resolveThlBody } from "../index.js";
-import { EXAMPLES } from "../examples.js";
+import { compileArtifact, inspectTrace, resolveThlBody } from "../index";
+import { EXAMPLES } from "../examples";
 
 describe("public documentation — schema-2 quick start", () => {
 	it("compiles the exact unqualified thl JSON from the user guide offline", () => {

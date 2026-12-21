@@ -1,4 +1,4 @@
-import { encodeJson } from "../canonical-json.js";
+import { encodeJson } from "../canonical-json";
 import {
 	ARTIFACT_LIMITS,
 	ARTIFACT_SCHEMA_VERSION,
@@ -6,7 +6,7 @@ import {
 	type Path,
 	type VisualArtifact,
 	type ValidatedArtifact,
-} from "./model.js";
+} from "./model";
 
 /** A data-only error: paths refer to input fields, never evaluated code. */
 export class ArtifactValidationError extends Error {

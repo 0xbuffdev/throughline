@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { ViewDescriptor, ViewItem } from "../../../v2/model.js";
-import { property } from "../../mermaid/adapter.js";
+import type { ViewDescriptor, ViewItem } from "../../../v2/model";
+import { property } from "../../mermaid/adapter";
 
 /** Complete source evidence at the selected frame, independent of SVG windows. */
 export function ProofEvidence({ view, onSelect }: {

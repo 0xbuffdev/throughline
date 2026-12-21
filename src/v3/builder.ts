@@ -1,7 +1,7 @@
-import { encodeJson } from "../canonical-json.js";
-import { MAX_BYTES, MAX_DEPTH, MAX_INPUT_UNITS } from "./budget.js";
-import { escapeKey, unsafe } from "./decode.js";
-import { reject } from "./issue.js";
+import { encodeJson } from "../canonical-json";
+import { MAX_BYTES, MAX_DEPTH, MAX_INPUT_UNITS } from "./budget";
+import { escapeKey, unsafe } from "./decode";
+import { reject } from "./issue";
 
 /** For trusted, in-process builders only. Descriptor inspection can itself run
  * proxy traps. Untrusted callers must use the byte entry point. Never invoke

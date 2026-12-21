@@ -1,4 +1,4 @@
-import type { VisualArtifact } from "../v2/model.js";
+import type { VisualArtifact } from "../v2/model";
 
 /** Reviewed TL-U07 resource ceiling: 1,000 editorial claims, 100 cited events
  * each, all referencing the same focused authored fact. No implied causality

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { remarkThroughline } from "../remark/index.js";
-import { artifactSha256, sha256Text, type VisualArtifact } from "../index.js";
+import { remarkThroughline } from "../remark/index";
+import { artifactSha256, sha256Text, type VisualArtifact } from "../index";
 
 const artifact = (): VisualArtifact => ({
 	schemaVersion: 2, id: "demo", origins: [{ id: "o", kind: "authored" }],

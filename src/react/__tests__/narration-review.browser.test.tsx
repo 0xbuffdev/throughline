@@ -1,14 +1,14 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { compileArtifact } from "../../v2/compiler.js";
-import { retryCheckout } from "../../__tests__/v2-sequence-fixture.js";
-import { ThroughlineGraphPlayer } from "../graph-player.js";
+import { compileArtifact } from "../../v2/compiler";
+import { retryCheckout } from "../../__tests__/v2-sequence-fixture";
+import { ThroughlineGraphPlayer } from "../graph-player";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { compile } from "../../domains/registry.js";
-import type { ThroughlineGuidance } from "../guidance.js";
-import { ThroughlinePlayer } from "../player.js";
+import { compile } from "../../domains/registry";
+import type { ThroughlineGuidance } from "../guidance";
+import { ThroughlinePlayer } from "../player";
 import "../../styles/throughline.css";
-import { closePlayerPanel, openPlayerPanel } from "./player-actions.js";
+import { closePlayerPanel, openPlayerPanel } from "./player-actions";
 
 const trace = compile(
 	'thl flow\nnode a "Client" = 0\nstep "Request"\n  set a = 1\n  note "Request started"\nstep "Response"\n  set a = 2\n  note "Response received"',

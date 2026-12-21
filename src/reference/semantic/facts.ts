@@ -1,4 +1,4 @@
-import type { Cell, Content, Fact, Path, Relation, Seed, Step } from "../../v3/model.js";
+import type { Cell, Content, Fact, Path, Relation, Seed, Step } from "../../v3/model";
 
 // Trusted fixture constructors. Each call supplies one explicit semantic fact.
 export const known = (value: Content): Cell => ({ status: "known", value });

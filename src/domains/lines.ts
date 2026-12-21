@@ -1,6 +1,6 @@
-import type { ThlBlock } from "../dsl.js";
-import { checkSourceSize } from "../limits.js";
-import { ProgramError } from "../model.js";
+import type { ThlBlock } from "../dsl";
+import { checkSourceSize } from "../limits";
+import { ProgramError } from "../model";
 
 export type FenceLine = { text: string; line: number };
 

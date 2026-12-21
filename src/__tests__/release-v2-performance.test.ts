@@ -6,8 +6,8 @@ import { expect, it } from "vitest";
 import {
 	ARTIFACT_LIMITS, artifactSha256, compileArtifact, inspectTrace,
 	projectInspection, projectView, type VisualArtifact,
-} from "../index.js";
-import { layoutGraph, layoutGraphView } from "../v2/graph-layout.js";
+} from "../index";
+import { layoutGraph, layoutGraphView } from "../v2/graph-layout";
 
 /**
  * TL-U18 measured *v2* baseline. No wall-clock performance SLA is invented:

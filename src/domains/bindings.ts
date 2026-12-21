@@ -1,8 +1,8 @@
-import type { ThlBlock } from "../dsl.js";
-import { COMPILATION_LIMITS } from "../limits.js";
-import { type Program, ProgramError, type Value, type View } from "../model.js";
-import { type StepApi, tracer } from "../tracer.js";
-import { sourceLines } from "./lines.js";
+import type { ThlBlock } from "../dsl";
+import { COMPILATION_LIMITS } from "../limits";
+import { type Program, ProgramError, type Value, type View } from "../model";
+import { type StepApi, tracer } from "../tracer";
+import { sourceLines } from "./lines";
 
 const NAME = "[A-Za-z][\\w-]*";
 

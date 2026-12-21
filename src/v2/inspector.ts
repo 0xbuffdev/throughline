@@ -16,9 +16,9 @@ import {
 	type PresenceChange,
 	type TraceInspector,
 	type WriteChange,
-} from "./model.js";
-import { assertOwnedTrace } from "./compiler.js";
-import { assertQueryPath } from "./validator.js";
+} from "./model";
+import { assertOwnedTrace } from "./compiler";
+import { assertQueryPath } from "./validator";
 
 /** Invalid frame indices and undeclared model IDs are query errors, not absence. */
 export class TraceQueryError extends Error {

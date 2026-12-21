@@ -1,21 +1,21 @@
-import { compilationBudget, type Charge } from "./budget.js";
-import { sha256Text } from "../sha256.js";
-import { encodeJson } from "../canonical-json.js";
-import { declarations, requireId } from "./declarations.js";
-import { builderBytes } from "./builder.js";
-import { decode, escapeKey } from "./decode.js";
-import { evidenceIndex, page } from "./history.js";
-import { timeline } from "./timeline.js";
-import { reject, SemanticError } from "./issue.js";
+import { compilationBudget, type Charge } from "./budget";
+import { sha256Text } from "../sha256";
+import { encodeJson } from "../canonical-json";
+import { declarations, requireId } from "./declarations";
+import { builderBytes } from "./builder";
+import { decode, escapeKey } from "./decode";
+import { evidenceIndex, page } from "./history";
+import { timeline } from "./timeline";
+import { reject, SemanticError } from "./issue";
 import type {
 	Action, Artifact, Cell, FrameId, Id, Link, Occurrence, Operand, QueryCell,
-} from "./model.js";
-import { invocationTracker, verifyWrite } from "./lifecycle.js";
-import { verifyCheck } from "./numeric.js";
-import { queryOccurrence } from "./query.js";
-import { selectionAt } from "./selection.js";
-import { artifactShape } from "./shape.js";
-import { stateBuilder, type Boundary } from "./state.js";
+} from "./model";
+import { invocationTracker, verifyWrite } from "./lifecycle";
+import { verifyCheck } from "./numeric";
+import { queryOccurrence } from "./query";
+import { selectionAt } from "./selection";
+import { artifactShape } from "./shape";
+import { stateBuilder, type Boundary } from "./state";
 
 function operands(action: Action): readonly Operand[] {
 	if ("inputs" in action) return action.inputs;

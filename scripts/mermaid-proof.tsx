@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { EXAMPLES } from "../src/examples.js";
-import { compileArtifact } from "../src/v2/compiler.js";
-import { inspectTrace } from "../src/v2/inspector.js";
-import { projectView } from "../src/v2/views.js";
-import { ThroughlineGraphPlayer } from "../src/react/graph-player.js";
-import { graphProof, sequenceProof, type ProofElement } from "../src/react/mermaid/adapter.js";
-import { ProofDiagram } from "../src/react/__tests__/mermaid-proof/diagram.js";
-import { ProofEvidence } from "../src/react/__tests__/mermaid-proof/evidence.js";
+import { EXAMPLES } from "../src/examples";
+import { compileArtifact } from "../src/v2/compiler";
+import { inspectTrace } from "../src/v2/inspector";
+import { projectView } from "../src/v2/views";
+import { ThroughlineGraphPlayer } from "../src/react/graph-player";
+import { graphProof, sequenceProof, type ProofElement } from "../src/react/mermaid/adapter";
+import { ProofDiagram } from "../src/react/__tests__/mermaid-proof/diagram";
+import { ProofEvidence } from "../src/react/__tests__/mermaid-proof/evidence";
 import "../src/styles/throughline.css";
 
 function App(): React.JSX.Element {

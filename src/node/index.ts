@@ -1,9 +1,9 @@
 import {
 	validateSidecarManifest, type SidecarManifest,
-} from "../v2/authoring.js";
-import { parseStrictJsonData } from "../v2/validator.js";
-import { TrustedContentRoot, TrustedFileError } from "./files.js";
-import { scanMarkdownFences, type MarkdownFence, type MarkdownFormat } from "./markdown.js";
+} from "../v2/authoring";
+import { parseStrictJsonData } from "../v2/validator";
+import { TrustedContentRoot, TrustedFileError } from "./files";
+import { scanMarkdownFences, type MarkdownFence, type MarkdownFormat } from "./markdown";
 
 export { TrustedContentRoot, TrustedFileError, scanMarkdownFences };
 export type { MarkdownFence, MarkdownFormat };

@@ -1,6 +1,6 @@
-import { binaryLesson } from "./lessons.js";
-import type { VisualArtifact } from "../v2/model.js";
-import { known, step, write, type ReferenceExample } from "./model.js";
+import { binaryLesson } from "./lessons";
+import type { VisualArtifact } from "../v2/model";
+import { known, step, write, type ReferenceExample } from "./model";
 
 /**
  * Four-bit unsigned ripple-carry addition. The leading fifth bit is explicit.

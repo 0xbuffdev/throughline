@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { compileProgram } from "../compiler.js";
-import { tracer } from "../tracer.js";
+import { compileProgram } from "../compiler";
+import { tracer } from "../tracer";
 
 describe("tracer", () => {
 	it("narrates an algorithm and compiles to the same snapshots", () => {

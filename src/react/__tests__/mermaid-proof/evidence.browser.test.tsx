@@ -1,10 +1,10 @@
 import { expect, it } from "vitest";
 import { render } from "vitest-browser-react";
-import { compileArtifact } from "../../../v2/compiler.js";
-import { inspectTrace } from "../../../v2/inspector.js";
-import { projectView } from "../../../v2/views.js";
-import { sequenceWorkload } from "./workloads.js";
-import { ProofEvidence } from "./evidence.js";
+import { compileArtifact } from "../../../v2/compiler";
+import { inspectTrace } from "../../../v2/inspector";
+import { projectView } from "../../../v2/views";
+import { sequenceWorkload } from "./workloads";
+import { ProofEvidence } from "./evidence";
 
 it("navigates complete evidence and phase counts beyond the diagram window at the same frame", async () => {
 	const trace = compileArtifact(sequenceWorkload());

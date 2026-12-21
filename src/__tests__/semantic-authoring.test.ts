@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "vitest";
-import { EXAMPLES } from "../reference/semantic/index.js";
-import { known, list, seed } from "../reference/semantic/facts.js";
-import { AuthoringError, parseManifest, resolveThlBody, type Host } from "../v3/authoring.js";
-import { compileDocument } from "../v3/compiler.js";
-import { SemanticError } from "../v3/issue.js";
+import { EXAMPLES } from "../reference/semantic/index";
+import { known, list, seed } from "../reference/semantic/facts";
+import { AuthoringError, parseManifest, resolveThlBody, type Host } from "../v3/authoring";
+import { compileDocument } from "../v3/compiler";
+import { SemanticError } from "../v3/issue";
 
 const artifact = EXAMPLES[0].artifact;
 const artifactSha256 = "cada9a4be25b330ca94a01a6fedf04d4a65a9b2ac954b02ef876a9c3c850b029";

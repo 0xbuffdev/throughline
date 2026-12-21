@@ -1,4 +1,4 @@
-import type { DiagramProof } from "./adapter.js";
+import type { DiagramProof } from "./adapter";
 
 const ns = "http://www.w3.org/2000/svg";
 let revision = 0;

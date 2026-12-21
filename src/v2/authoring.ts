@@ -1,7 +1,7 @@
-import { compileArtifact } from "./compiler.js";
-import type { ValidatedArtifact } from "./model.js";
-import { ArtifactValidationError, parseArtifactJson, serializeArtifact, validateArtifact } from "./validator.js";
-import { sha256Text } from "./sha256.js";
+import { compileArtifact } from "./compiler";
+import type { ValidatedArtifact } from "./model";
+import { ArtifactValidationError, parseArtifactJson, serializeArtifact, validateArtifact } from "./validator";
+import { sha256Text } from "./sha256";
 
 export type IntentBlock = Readonly<{ body: string }>;
 export type ThlBody =

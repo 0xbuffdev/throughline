@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
-import { compileArtifact } from "../v2/compiler.js";
-import { layoutGraph, layoutGraphView } from "../v2/graph-layout.js";
-import { inspectTrace } from "../v2/inspector.js";
-import { projectView } from "../v2/views.js";
-import type { VisualArtifact } from "../v2/model.js";
+import { compileArtifact } from "../v2/compiler";
+import { layoutGraph, layoutGraphView } from "../v2/graph-layout";
+import { inspectTrace } from "../v2/inspector";
+import { projectView } from "../v2/views";
+import type { VisualArtifact } from "../v2/model";
 
 function artifact(): VisualArtifact {
 	return { schemaVersion: 2, id: "layout", origins: [{ id: "author", kind: "authored" }],

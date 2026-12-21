@@ -1,6 +1,6 @@
-import type { Artifact, Cell, Occurrence, Step } from "../../../v3/model.js";
-import { known, list, seed } from "../facts.js";
-import { at, event, frame, model, output, pending } from "./facts.js";
+import type { Artifact, Cell, Occurrence, Step } from "../../../v3/model";
+import { known, list, seed } from "../facts";
+import { at, event, frame, model, output, pending } from "./facts";
 
 type Bit = 0 | 1 | null;
 const bit = (n: Bit): Cell => n === null ? { status: "unknown", reason: "Unspecified signal" } : known(n);

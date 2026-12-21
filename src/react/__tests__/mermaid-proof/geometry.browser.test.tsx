@@ -1,12 +1,12 @@
 import { afterEach, expect, it } from "vitest";
-import { compileArtifact } from "../../../v2/compiler.js";
-import { inspectTrace } from "../../../v2/inspector.js";
-import { projectView } from "../../../v2/views.js";
-import { layoutGraph, layoutGraphView } from "../../../v2/graph-layout.js";
-import { distributedGraph } from "../../../__tests__/v2-graph-fixture.js";
-import { graphProof, sequenceProof } from "../../mermaid/adapter.js";
-import { renderProof } from "../../mermaid/render.js";
-import { graphWorkload, sequenceWorkload } from "./workloads.js";
+import { compileArtifact } from "../../../v2/compiler";
+import { inspectTrace } from "../../../v2/inspector";
+import { projectView } from "../../../v2/views";
+import { layoutGraph, layoutGraphView } from "../../../v2/graph-layout";
+import { distributedGraph } from "../../../__tests__/v2-graph-fixture";
+import { graphProof, sequenceProof } from "../../mermaid/adapter";
+import { renderProof } from "../../mermaid/render";
+import { graphWorkload, sequenceWorkload } from "./workloads";
 
 const hosts: HTMLElement[] = [];
 afterEach(() => hosts.splice(0).forEach(host => host.remove()));

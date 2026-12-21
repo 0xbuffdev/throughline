@@ -1,4 +1,4 @@
-import type { Value, View } from "../model.js";
+import type { Value, View } from "../model";
 
 type Shown = Exclude<View, "auto">;
 

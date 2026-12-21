@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { compileProgram } from "../compiler.js";
-import { presentValue } from "../layout/value.js";
-import { composeTrace, effectiveView } from "../layout.js";
-import { tracer } from "../tracer.js";
+import { compileProgram } from "../compiler";
+import { presentValue } from "../layout/value";
+import { composeTrace, effectiveView } from "../layout";
+import { tracer } from "../tracer";
 
 describe("scene geometry", () => {
 	it("selects supported value views, without silently truncating unsafe integers into bits", () => {

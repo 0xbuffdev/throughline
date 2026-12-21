@@ -1,10 +1,10 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
-import { compile } from "../../domains/registry.js";
-import { ThroughlinePlayer } from "../player.js";
-import { ThroughlineScenarios } from "../scenarios.js";
+import { compile } from "../../domains/registry";
+import { ThroughlinePlayer } from "../player";
+import { ThroughlineScenarios } from "../scenarios";
 import "../../styles/throughline.css";
-import { closePlayerPanel, openPlayerPanel, seekFrame } from "./player-actions.js";
+import { closePlayerPanel, openPlayerPanel, seekFrame } from "./player-actions";
 
 const trace = compile(
 	'thl flow\nnode n "State" = 0\nstep "First"\n  set n = 1\n  note "Request started"\nstep "Second"\n  set n = 2\n  note "Server replied"',

@@ -5,7 +5,7 @@ import {
 	type SeekState,
 	SPEEDS,
 	type Speed,
-} from "../seek.js";
+} from "../seek";
 
 interface PlaybackProps {
 	state: SeekState;

@@ -1,6 +1,6 @@
-import { projectHierarchy } from "./scene/hierarchy.js";
-import type { Entity, GroupLayout, Relation, SceneGroup, Snapshot, Value } from "./model.js";
-import { parseTarget } from "./path.js";
+import { projectHierarchy } from "./scene/hierarchy";
+import type { Entity, GroupLayout, Relation, SceneGroup, Snapshot, Value } from "./model";
+import { parseTarget } from "./path";
 
 /**
  * View-only preferences. Authored focus and presence still belong to the

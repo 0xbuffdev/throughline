@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import {
 	ARTIFACT_LIMITS, compileArtifact, inspectTrace, projectView, serializeArtifact,
 	type ViewDescriptor, type ViewItem, type VisualArtifact,
-} from "../index.js";
-import { retryCheckout } from "./v2-sequence-fixture.js";
-import { distributedGraph } from "./v2-graph-fixture.js";
+} from "../index";
+import { retryCheckout } from "./v2-sequence-fixture";
+import { distributedGraph } from "./v2-graph-fixture";
 
 const inspect = (artifact: VisualArtifact = retryCheckout()) =>
 	inspectTrace(compileArtifact(artifact));

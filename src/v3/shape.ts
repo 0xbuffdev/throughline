@@ -1,8 +1,8 @@
-import { escapeKey, unsafe } from "./decode.js";
-import { records, targetRecords } from "./records.js";
-import { reject } from "./issue.js";
-import type { Artifact, Numeric, SparseValue, Term } from "./model.js";
-import { coefficient } from "./numeric.js";
+import { escapeKey, unsafe } from "./decode";
+import { records, targetRecords } from "./records";
+import { reject } from "./issue";
+import type { Artifact, Numeric, SparseValue, Term } from "./model";
+import { coefficient } from "./numeric";
 
 const limits = new Map(Object.entries({
 	"/entities": 200, "/relations": 1000, "/groups": 200, "/steps": 2000, "/claims": 1000,

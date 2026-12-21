@@ -3,25 +3,25 @@ import type * as React from "react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
 	cameraViewBox, constrainCamera, fitCamera, initialCamera, fitScale, focusCamera, panCamera, zoomCamera,
-} from "../v2/graph-viewport.js";
-import type { Camera } from "../layout/viewport.js";
-import { BASE_STEP_MS, stepDelayMs } from "../seek.js";
-import { layoutGraph, layoutGraphView } from "../v2/graph-layout.js";
-import { inspectTrace } from "../v2/inspector.js";
+} from "../v2/graph-viewport";
+import type { Camera } from "../layout/viewport";
+import { BASE_STEP_MS, stepDelayMs } from "../seek";
+import { layoutGraph, layoutGraphView } from "../v2/graph-layout";
+import { inspectTrace } from "../v2/inspector";
 import type {
 	ReadonlyCell, CompiledTrace, Id, ViewDescriptor, ViewItem, ViewKind,
-} from "../v2/model.js";
-import { projectView } from "../v2/views.js";
-import { PlayerControls, PlayerOptions } from "./player-chrome.js";
-import { useNarration } from "./use-narration.js";
-import { usePlayer, useSceneWidth } from "./use-player.js";
-import { SequenceView } from "./sequence-view.js";
-import { sequenceActors } from "../v2/sequence-layout.js";
-import { StateView } from "./state-view.js";
-import { SequenceEvidence } from "./sequence-evidence.js";
-import { InspectPanel, type InspectionTarget } from "./inspect-panel.js";
-import { PlayerIcon } from "./player-icons.js";
-import { nodeValueLines, summarizeCell } from "./value-display.js";
+} from "../v2/model";
+import { projectView } from "../v2/views";
+import { PlayerControls, PlayerOptions } from "./player-chrome";
+import { useNarration } from "./use-narration";
+import { usePlayer, useSceneWidth } from "./use-player";
+import { SequenceView } from "./sequence-view";
+import { sequenceActors } from "../v2/sequence-layout";
+import { StateView } from "./state-view";
+import { SequenceEvidence } from "./sequence-evidence";
+import { InspectPanel, type InspectionTarget } from "./inspect-panel";
+import { PlayerIcon } from "./player-icons";
+import { nodeValueLines, summarizeCell } from "./value-display";
 
 export type ThroughlineGraphPlayerProps = {
 	/** Only a compiler-owned, immutable schema-2 trace is accepted. */

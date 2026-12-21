@@ -1,5 +1,5 @@
-import { checkSourceSize } from "./limits.js";
-import { ProgramError, type SourceLocation } from "./model.js";
+import { checkSourceSize } from "./limits";
+import { ProgramError, type SourceLocation } from "./model";
 
 /** A single parsed fence. Markdown adapters supply lines directly, without reparsing. */
 export type ThlBlock = {

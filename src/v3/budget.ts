@@ -1,4 +1,4 @@
-import { reject } from "./issue.js";
+import { reject } from "./issue";
 
 export const MAX_BYTES = 4 * 1024 * 1024;
 export const MAX_DEPTH = 32;

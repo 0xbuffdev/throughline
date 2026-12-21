@@ -1,11 +1,11 @@
-import type { Charge } from "./budget.js";
-import { encodeJson } from "../canonical-json.js";
-import { reject } from "./issue.js";
-import { coefficient } from "./numeric.js";
+import type { Charge } from "./budget";
+import { encodeJson } from "../canonical-json";
+import { reject } from "./issue";
+import { coefficient } from "./numeric";
 import type {
 	Address, Cell, Content, FrameId, Id, Occurrence, Path, QueryCell, RangeTarget, RecordValue,
 	Read, SparseEntry, Write,
-} from "./model.js";
+} from "./model";
 
 // Views of compiler-owned, immutable indexes. Inactive declarations have no live cell.
 // Only writes from this commit belong in writes, including unchanged writes.

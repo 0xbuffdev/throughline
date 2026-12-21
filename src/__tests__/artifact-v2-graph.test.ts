@@ -5,9 +5,9 @@ import {
 	ArtifactCompilationError, compileArtifact, inspectTrace,
 	projectView, serializeArtifact, TraceQueryError,
 	type ViewDescriptor, type ViewItem, type VisualArtifact,
-} from "../index.js";
-import { layoutGraph, layoutGraphView } from "../v2/graph-layout.js";
-import { distributedGraph } from "./v2-graph-fixture.js";
+} from "../index";
+import { layoutGraph, layoutGraphView } from "../v2/graph-layout";
+import { distributedGraph } from "./v2-graph-fixture";
 
 const model = () => inspectTrace(compileArtifact(distributedGraph()));
 const graph = (frameIndex: number, collapsedGroupIds: string[] = [],

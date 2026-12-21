@@ -1,6 +1,6 @@
-import type { Artifact, Identity, Step } from "../../../v3/model.js";
-import { known, list, seed, write } from "../facts.js";
-import { at, check, event, frame, integer, model, output, pending, statements } from "./facts.js";
+import type { Artifact, Identity, Step } from "../../../v3/model";
+import { known, list, seed, write } from "../facts";
+import { at, check, event, frame, integer, model, output, pending, statements } from "./facts";
 
 export function callsTrace(n: number): Artifact {
 	if (!Number.isInteger(n) || n < 0 || n > 8) throw new RangeError("Expected a factorial input from 0 through 8");

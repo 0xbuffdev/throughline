@@ -27,7 +27,7 @@ vi.mock("node:fs", async importOriginal => {
 		},
 	};
 });
-import { TrustedContentRoot } from "../node/files.js";
+import { TrustedContentRoot } from "../node/files";
 
 const fs = await vi.importActual<typeof import("node:fs")>("node:fs");
 const folders: string[] = [];

@@ -1,11 +1,11 @@
-import type { Charge } from "./budget.js";
-import { requireId, type Declarations } from "./declarations.js";
-import { PathIndex } from "./indexes.js";
-import { reject } from "./issue.js";
-import type { Artifact, FrameId, Id, Path, QueryCell } from "./model.js";
-import { queryPath } from "./query.js";
-import { selectionAt } from "./selection.js";
-import type { Boundary } from "./state.js";
+import type { Charge } from "./budget";
+import { requireId, type Declarations } from "./declarations";
+import { PathIndex } from "./indexes";
+import { reject } from "./issue";
+import type { Artifact, FrameId, Id, Path, QueryCell } from "./model";
+import { queryPath } from "./query";
+import { selectionAt } from "./selection";
+import type { Boundary } from "./state";
 
 type Change = {
 	readonly frameId: FrameId;

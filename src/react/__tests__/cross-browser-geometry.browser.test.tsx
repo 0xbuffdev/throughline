@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { compile } from "../../domains/registry.js";
-import { CHECKOUT_GUIDANCE, CHECKOUT_SCENARIOS } from "../../legacy-examples.js";
-import { ThroughlinePlayer } from "../player.js";
+import { compile } from "../../domains/registry";
+import { CHECKOUT_GUIDANCE, CHECKOUT_SCENARIOS } from "../../legacy-examples";
+import { ThroughlinePlayer } from "../player";
 import "../../styles/throughline.css";
 
 /**

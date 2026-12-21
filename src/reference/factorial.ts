@@ -1,6 +1,6 @@
-import { factorialLesson } from "./lessons.js";
-import type { VisualArtifact } from "../v2/model.js";
-import { known, step, write, type ReferenceExample } from "./model.js";
+import { factorialLesson } from "./lessons";
+import type { VisualArtifact } from "../v2/model";
+import { known, step, write, type ReferenceExample } from "./model";
 
 /**
  * factorial(4) is a small authored evaluation, not a JavaScript runtime

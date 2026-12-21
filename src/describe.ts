@@ -1,7 +1,7 @@
-import { format } from "./layout.js";
-import type { Frame, Value } from "./model.js";
-import { getAt, parseTarget } from "./path.js";
-import { visibleScene } from "./scene.js";
+import { format } from "./layout";
+import type { Frame, Value } from "./model";
+import { getAt, parseTarget } from "./path";
+import { visibleScene } from "./scene";
 
 /**
  * Semantic summary: one screen-reader-navigable paragraph per frame.

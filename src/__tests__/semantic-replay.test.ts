@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "vitest";
-import { compileBytes } from "../v3/compiler.js";
-import { SemanticError } from "../v3/issue.js";
+import { compileBytes } from "../v3/compiler";
+import { SemanticError } from "../v3/issue";
 
 const bytes = (s: string) => new TextEncoder().encode(s);
 const compile = (a: unknown) => compileBytes(bytes(JSON.stringify(a)));

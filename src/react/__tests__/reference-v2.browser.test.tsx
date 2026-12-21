@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
 import { render } from "vitest-browser-react";
-import { compileArtifact } from "../../v2/compiler.js";
-import { EXAMPLES } from "../../examples.js";
-import { ThroughlineGraphPlayer } from "../graph-player.js";
+import { compileArtifact } from "../../v2/compiler";
+import { EXAMPLES } from "../../examples";
+import { ThroughlineGraphPlayer } from "../graph-player";
 import "../../styles/throughline.css";
 
 it.each(EXAMPLES)("renders $title with the same native schema-2 player and exact frame count", async example => {

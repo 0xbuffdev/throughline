@@ -1,10 +1,10 @@
 import { expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { compile } from "../../domains/registry.js";
-import { ThroughlinePlayer } from "../player.js";
+import { compile } from "../../domains/registry";
+import { ThroughlinePlayer } from "../player";
 import "../../styles/throughline.css";
-import { openPlayerPanel } from "./player-actions.js";
+import { openPlayerPanel } from "./player-actions";
 
 const svg = (): SVGSVGElement => document.querySelector<SVGSVGElement>(".thl-scene")!;
 const view = (): number[] => svg().getAttribute("viewBox")!.split(" ").map(Number);

@@ -1,6 +1,6 @@
-import { sha256Text } from "../../../sha256.js";
-import type { Action, Artifact, Cell, Checked, Fact, Occurrence, Path, Seed, Step } from "../../../v3/model.js";
-import { known } from "../facts.js";
+import { sha256Text } from "../../../sha256";
+import type { Action, Artifact, Cell, Checked, Fact, Occurrence, Path, Seed, Step } from "../../../v3/model";
+import { known } from "../facts";
 
 export const integer = (n: number) => known({ kind: "integer", coefficient: String(n) });
 export const pending: Cell = { status: "uncomputed", reason: "Waiting for a result" };

@@ -1,4 +1,4 @@
-import type { CompiledTrace, Id } from "./model.js";
+import type { CompiledTrace, Id } from "./model";
 
 export type SequenceActor = {
 	readonly itemId: Id;

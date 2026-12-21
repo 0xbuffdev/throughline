@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { compile } from "../domains/registry.js";
-import { EXAMPLES } from "../legacy-examples.js";
-import type { Frame, Trace } from "../model.js";
-import { initialSeek, seekReducer } from "../seek.js";
-import { visibleScene } from "../scene.js";
+import { compile } from "../domains/registry";
+import { EXAMPLES } from "../legacy-examples";
+import type { Frame, Trace } from "../model";
+import { initialSeek, seekReducer } from "../seek";
+import { visibleScene } from "../scene";
 
 const reference = (id: (typeof EXAMPLES)[number]["id"]) => {
 	const example = EXAMPLES.find((candidate) => candidate.id === id);

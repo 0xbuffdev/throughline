@@ -1,5 +1,5 @@
-import type { Charge } from "./budget.js";
-import type { Address, Id, RangeTarget, Segment } from "./model.js";
+import type { Charge } from "./budget";
+import type { Address, Id, RangeTarget, Segment } from "./model";
 
 type Interval<T> = { start: number; end: number; value: T; max: number };
 

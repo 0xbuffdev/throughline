@@ -1,7 +1,7 @@
-import { escapeKey, unsafe } from "./decode.js";
-import { reject } from "./issue.js";
-import type { Occurrence, Path, Segment, Target } from "./model.js";
-import { records, targetRecords } from "./records.js";
+import { escapeKey, unsafe } from "./decode";
+import { reject } from "./issue";
+import type { Occurrence, Path, Segment, Target } from "./model";
+import { records, targetRecords } from "./records";
 
 const targets = new Map<string, string>();
 for (const rule of targetRecords)

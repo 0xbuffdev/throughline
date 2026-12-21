@@ -1,9 +1,9 @@
 import type {
 	Cell, JsonValue, Path, SemanticEvent, Step, VisualArtifact,
-} from "../v2/model.js";
+} from "../v2/model";
 
-import type { Lesson } from "./lessons.js";
-export type { ReferenceQuestion } from "./lessons.js";
+import type { Lesson } from "./lessons";
+export type { ReferenceQuestion } from "./lessons";
 
 export type ReferenceExample = Lesson & { readonly artifact: VisualArtifact };
 

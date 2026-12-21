@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { describeFrame } from "../describe.js";
-import { compile } from "../domains/registry.js";
-import { visibleScene } from "../scene.js";
+import { describeFrame } from "../describe";
+import { compile } from "../domains/registry";
+import { visibleScene } from "../scene";
 
 const source =
 	"```thl flow\n" +

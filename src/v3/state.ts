@@ -1,9 +1,9 @@
-import type { Charge, CompilationBudget } from "./budget.js";
-import { reject } from "./issue.js";
-import { requireId, type Declarations } from "./declarations.js";
-import type { Address, Artifact, Cell, Id, Path, Pointer, Segment, Write } from "./model.js";
-import type { Snapshot } from "./selection.js";
-import { indexFields, selectionAt } from "./selection.js";
+import type { Charge, CompilationBudget } from "./budget";
+import { reject } from "./issue";
+import { requireId, type Declarations } from "./declarations";
+import type { Address, Artifact, Cell, Id, Path, Pointer, Segment, Write } from "./model";
+import type { Snapshot } from "./selection";
+import { indexFields, selectionAt } from "./selection";
 
 type Edit = { children: Map<Segment, Edit>; value?: Cell; path: string };
 

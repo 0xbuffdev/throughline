@@ -1,6 +1,6 @@
-import type { Artifact, Chapter, Step } from "../../../v3/model.js";
-import { list, seed } from "../facts.js";
-import { at, check, event, frame, integer, model, output, pending } from "./facts.js";
+import type { Artifact, Chapter, Step } from "../../../v3/model";
+import { list, seed } from "../facts";
+import { at, check, event, frame, integer, model, output, pending } from "./facts";
 
 export function productsTrace(a: number[][], b: number[][]): Artifact {
 	const inner = b.length, cols = b[0]?.length;

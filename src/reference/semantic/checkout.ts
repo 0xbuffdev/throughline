@@ -1,6 +1,6 @@
-import type { Artifact, Cell, Fact, Message } from "../../v3/model.js";
-import { checkoutLesson } from "../lessons.js";
-import { known, list, record, relation, seed, step, write } from "./facts.js";
+import type { Artifact, Cell, Fact, Message } from "../../v3/model";
+import { checkoutLesson } from "../lessons";
+import { known, list, record, relation, seed, step, write } from "./facts";
 
 /**
  * An authored *hypothetical* provider with idempotency on pay-ord-1042.

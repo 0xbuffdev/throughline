@@ -1,11 +1,11 @@
 import { expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { compile } from "../../domains/registry.js";
-import { CHECKOUT_GUIDANCE, EXAMPLES } from "../../legacy-examples.js";
-import { ThroughlinePlayer } from "../player.js";
+import { compile } from "../../domains/registry";
+import { CHECKOUT_GUIDANCE, EXAMPLES } from "../../legacy-examples";
+import { ThroughlinePlayer } from "../player";
 import "../../styles/throughline.css";
-import { openPlayerPanel, stepCount } from "./player-actions.js";
+import { openPlayerPanel, stepCount } from "./player-actions";
 
 const isBelow = (a: Element, b: Element) =>
 	Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);

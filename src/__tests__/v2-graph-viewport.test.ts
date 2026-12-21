@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { cameraViewBox, fitCamera, focusCamera, initialCamera, zoomCamera } from "../v2/graph-viewport.js";
-import type { Layout } from "../layout/types.js";
+import { cameraViewBox, fitCamera, focusCamera, initialCamera, zoomCamera } from "../v2/graph-viewport";
+import type { Layout } from "../layout/types";
 
 const world: Layout = { width: 260, height: 12000, viewBox: "0 0 260 12000", nodes: {}, groups: [], edges: {} };
 const viewport = { width: 260, height: 520 };

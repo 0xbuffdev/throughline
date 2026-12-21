@@ -1,6 +1,6 @@
 import type * as React from "react";
 import { useId } from "react";
-import type { Frame, Trace } from "../model.js";
+import type { Frame, Trace } from "../model";
 
 /** Chapters are inclusive frame ranges and never alter compiled frames. */
 export interface GuidedChapter {

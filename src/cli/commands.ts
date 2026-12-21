@@ -2,15 +2,15 @@ import {
 	artifactRelativePath, artifactSha256, parseIntentBlock, resolveThlBody,
 	ThroughlineAuthoringError, validateSidecarManifest,
 	type SidecarEntry, type SidecarManifest,
-} from "../v2/authoring.js";
-import { compileArtifact } from "../v2/compiler.js";
-import { sha256Text } from "../v2/sha256.js";
-import { ArtifactValidationError, parseArtifactJson } from "../v2/validator.js";
-import { TrustedContentRoot, TrustedFileError } from "../node/files.js";
-import { markdownFormat, scanMarkdownFences } from "../node/markdown.js";
-import { DocumentAuthoringBudget } from "../v2/authoring-limits.js";
-import { serializeArtifact } from "../v2/validator.js";
-import { readSidecarManifest } from "../node/index.js";
+} from "../v2/authoring";
+import { compileArtifact } from "../v2/compiler";
+import { sha256Text } from "../v2/sha256";
+import { ArtifactValidationError, parseArtifactJson } from "../v2/validator";
+import { TrustedContentRoot, TrustedFileError } from "../node/files";
+import { markdownFormat, scanMarkdownFences } from "../node/markdown";
+import { DocumentAuthoringBudget } from "../v2/authoring-limits";
+import { serializeArtifact } from "../v2/validator";
+import { readSidecarManifest } from "../node/index";
 
 type CliIO = Readonly<{ out: (line: string) => void; err: (line: string) => void }>;
 const defaultIO: CliIO = { out: line => console.log(line), err: line => console.error(line) };

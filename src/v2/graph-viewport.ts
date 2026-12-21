@@ -1,5 +1,5 @@
-import type { Box, Layout } from "../layout/types.js";
-import type { Camera, Point } from "../layout/viewport.js";
+import type { Box, Layout } from "../layout/types";
+import type { Camera, Point } from "../layout/viewport";
 
 export type ViewportSize = { width: number; height: number };
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));

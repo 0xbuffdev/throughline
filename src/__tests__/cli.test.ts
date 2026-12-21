@@ -7,9 +7,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
-import { runCli } from "../cli/commands.js";
-import { createNodeThroughlineHost, scanMarkdownFences, TrustedContentRoot } from "../node/index.js";
-import { resolveThlBody, sha256Text, type SidecarManifest } from "../index.js";
+import { runCli } from "../cli/commands";
+import { createNodeThroughlineHost, scanMarkdownFences, TrustedContentRoot } from "../node/index";
+import { resolveThlBody, sha256Text, type SidecarManifest } from "../index";
 
 const folders: string[] = [];
 function root(): string {

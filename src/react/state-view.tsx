@@ -1,8 +1,8 @@
 import type * as React from "react";
 import { useState } from "react";
-import { isReadonlyJsonArray } from "../v2/model.js";
-import type { ReadonlyCell, Id, TraceInspector, ViewDescriptor, ViewItem } from "../v2/model.js";
-import { CellValue } from "./value-display.js";
+import { isReadonlyJsonArray } from "../v2/model";
+import type { ReadonlyCell, Id, TraceInspector, ViewDescriptor, ViewItem } from "../v2/model";
+import { CellValue } from "./value-display";
 
 
 function field(item: ViewItem, key: string): unknown {

@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import type { VisualArtifact } from "../../v2/model.js";
-import { compileArtifact } from "../../v2/compiler.js";
-import { ThroughlineGraphPlayer } from "../graph-player.js";
+import type { VisualArtifact } from "../../v2/model";
+import { compileArtifact } from "../../v2/compiler";
+import { ThroughlineGraphPlayer } from "../graph-player";
 import "../../styles/throughline.css";
 
 function source(): VisualArtifact {

@@ -1,10 +1,10 @@
-import { compileTrusted } from "../../v3/compiler.js";
-import type { Artifact } from "../../v3/model.js";
-import { binaryLesson, checkoutLesson, factorialLesson, matrixLesson, type Lesson } from "../lessons.js";
-import { binaryArtifact } from "./binary.js";
-import { checkoutArtifact } from "./checkout.js";
-import { factorialArtifact } from "./factorial.js";
-import { matrixArtifact } from "./matrix.js";
+import { compileTrusted } from "../../v3/compiler";
+import type { Artifact } from "../../v3/model";
+import { binaryLesson, checkoutLesson, factorialLesson, matrixLesson, type Lesson } from "../lessons";
+import { binaryArtifact } from "./binary";
+import { checkoutArtifact } from "./checkout";
+import { factorialArtifact } from "./factorial";
+import { matrixArtifact } from "./matrix";
 
 export type ReferenceExample = Lesson & { readonly artifact: Artifact };
 

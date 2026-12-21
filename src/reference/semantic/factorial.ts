@@ -1,6 +1,6 @@
-import type { Artifact } from "../../v3/model.js";
-import { factorialLesson } from "../lessons.js";
-import { known, list, record, relation, seed, step, write } from "./facts.js";
+import type { Artifact } from "../../v3/model";
+import { factorialLesson } from "../lessons";
+import { known, list, record, relation, seed, step, write } from "./facts";
 
 /**
  * factorial(4) is a small authored evaluation, not a JavaScript runtime

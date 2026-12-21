@@ -5,9 +5,9 @@ import { expect, it } from "vitest";
 import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
-import { ARTIFACT_LIMITS, artifactSha256, serializeArtifact, sha256Text, type VisualArtifact } from "../index.js";
-import { runCli } from "../cli/commands.js";
-import { remarkThroughline } from "../remark/index.js";
+import { ARTIFACT_LIMITS, artifactSha256, serializeArtifact, sha256Text, type VisualArtifact } from "../index";
+import { runCli } from "../cli/commands";
+import { remarkThroughline } from "../remark/index";
 
 const document = "lesson.mdx";
 const prompt = "Explain the counter.";

@@ -1,1 +1,1 @@
-export { sha256Text } from "../sha256.js";
+export { sha256Text } from "../sha256";

@@ -1,9 +1,9 @@
-import { sha256Text } from "../sha256.js";
-import { MAX_BYTES } from "./budget.js";
-import { compileDocument } from "./compiler.js";
-import { decode, escapeKey } from "./decode.js";
-import { reject } from "./issue.js";
-import type { Digest } from "./model.js";
+import { sha256Text } from "../sha256";
+import { MAX_BYTES } from "./budget";
+import { compileDocument } from "./compiler";
+import { decode, escapeKey } from "./decode";
+import { reject } from "./issue";
+import type { Digest } from "./model";
 
 export type Entry = {
 	readonly document: string;

@@ -1,14 +1,14 @@
-import type { Charge } from "./budget.js";
-import { requireId, type Declarations } from "./declarations.js";
-import { Intervals, PathIndex } from "./indexes.js";
-import { reject } from "./issue.js";
+import type { Charge } from "./budget";
+import { requireId, type Declarations } from "./declarations";
+import { Intervals, PathIndex } from "./indexes";
+import { reject } from "./issue";
 import type {
 	Address, Artifact, Claim, Fact, FrameId, Id, NamedTarget, Occurrence,
 	RangeTarget, Relation, Span, Target,
-} from "./model.js";
-import { queryTarget } from "./query.js";
-import { selectionPresent } from "./selection.js";
-import type { Boundary } from "./state.js";
+} from "./model";
+import { queryTarget } from "./query";
+import { selectionPresent } from "./selection";
+import type { Boundary } from "./state";
 
 function row(frame: FrameId, target: Target): Occurrence {
 	return Object.freeze({ frame, target: Object.freeze(target) });

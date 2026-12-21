@@ -1,4 +1,4 @@
-import { ThroughlineAuthoringError } from "./authoring.js";
+import { ThroughlineAuthoringError } from "./authoring";
 
 /** Host-only work limits, distinct from the public per-artifact schema caps. */
 export const AUTHORING_LIMITS = Object.freeze({

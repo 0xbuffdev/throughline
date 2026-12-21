@@ -1,15 +1,15 @@
 import { expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { userEvent } from "vitest/browser";
-import { retryCheckout } from "../../__tests__/v2-sequence-fixture.js";
-import { distributedGraph } from "../../__tests__/v2-graph-fixture.js";
-import { EXAMPLES } from "../../examples.js";
-import { compileArtifact } from "../../v2/compiler.js";
-import { GraphPlayer } from "../graph-player.js";
-import { createMermaidPlayerDiagram, MermaidPlayerDiagram } from "../mermaid/player-diagram.js";
-import { renderProof } from "../mermaid/render.js";
-import { graphWorkload } from "./mermaid-proof/workloads.js";
-import { stateEvidenceFixture } from "./state-evidence-fixture.js";
+import { retryCheckout } from "../../__tests__/v2-sequence-fixture";
+import { distributedGraph } from "../../__tests__/v2-graph-fixture";
+import { EXAMPLES } from "../../examples";
+import { compileArtifact } from "../../v2/compiler";
+import { GraphPlayer } from "../graph-player";
+import { createMermaidPlayerDiagram, MermaidPlayerDiagram } from "../mermaid/player-diagram";
+import { renderProof } from "../mermaid/render";
+import { graphWorkload } from "./mermaid-proof/workloads";
+import { stateEvidenceFixture } from "./state-evidence-fixture";
 import "../../styles/throughline.css";
 
 it("keeps three Sequence lanes fixed through a send, receipt and explicit reply", async () => {
@@ -432,19 +432,19 @@ it.each(EXAMPLES.map(example => example.id))("exposes frame-linked graph state f
  await screen.getByRole("button", { name: "Step forward" }).click();
  const diagram = screen.getByRole("group", { name: "Source-linked graph at current frame" });
  await expect.element(diagram).toBeVisible();
- const inspector = (await import("../../v2/inspector.js")).inspectTrace(trace);
- const view = (await import("../../v2/views.js")).projectView(inspector, { kind: "graph", frameIndex: 1 });
- const { property } = await import("../mermaid/adapter.js");
- const { summarizeCell } = await import("../value-display.js");
- const before = (await import("../mermaid/adapter.js")).graphProof(trace, (await import("../../v2/views.js")).projectView(inspector, { kind: "graph", frameIndex: 0 }));
- const after = (await import("../mermaid/adapter.js")).graphProof(trace, view);
+ const inspector = (await import("../../v2/inspector")).inspectTrace(trace);
+ const view = (await import("../../v2/views")).projectView(inspector, { kind: "graph", frameIndex: 1 });
+ const { property } = await import("../mermaid/adapter");
+ const { summarizeCell } = await import("../value-display");
+ const before = (await import("../mermaid/adapter")).graphProof(trace, (await import("../../v2/views")).projectView(inspector, { kind: "graph", frameIndex: 0 }));
+ const after = (await import("../mermaid/adapter")).graphProof(trace, view);
  if (before.source === after.source) expect(renders).toBe(initialRenderCount);
  for (const item of view.items.filter(item => item.role === "entity")) {
   const card = strip.element().querySelector('[data-graph-state-item="' + item.id + '"]');
-  expect(card?.textContent).toContain(summarizeCell(property(item, "cell") as import("../../v2/model.js").Cell));
+  expect(card?.textContent).toContain(summarizeCell(property(item, "cell") as import("../../v2/model").Cell));
   expect(card?.textContent).toContain("Present");
   const node = diagram.element().querySelector('[data-thl-item-id="' + item.id + '"]');
-  expect(node?.querySelector("[data-thl-state-label]")?.textContent).toBe(summarizeCell(property(item, "cell") as import("../../v2/model.js").ReadonlyCell));
+  expect(node?.querySelector("[data-thl-state-label]")?.textContent).toBe(summarizeCell(property(item, "cell") as import("../../v2/model").ReadonlyCell));
   expect(node?.hasAttribute("data-thl-written")).toBe(property(item, "changed") === true);
   expect(node?.hasAttribute("data-thl-focused")).toBe(property(item, "focused") === true);
  }

@@ -1,5 +1,5 @@
-import type { Relation } from "../model.js";
-import type { Box, Edge, Layout, Pt } from "./types.js";
+import type { Relation } from "../model";
+import type { Box, Edge, Layout, Pt } from "./types";
 
 function bypass(a: Box, b: Box, blockers: Box[], horizontal: boolean): Edge {
 	if (horizontal) {

@@ -1,6 +1,6 @@
-import { checkoutLesson } from "./lessons.js";
-import type { SemanticEvent, VisualArtifact } from "../v2/model.js";
-import { known, step, write, type ReferenceExample } from "./model.js";
+import { checkoutLesson } from "./lessons";
+import type { SemanticEvent, VisualArtifact } from "../v2/model";
+import { known, step, write, type ReferenceExample } from "./model";
 
 /**
  * An authored *hypothetical* provider with idempotency on pay-ord-1042.
