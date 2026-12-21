@@ -196,7 +196,7 @@ combined resolved input and the combined canonical output each have a
 
 The internal [Remark adapter](../src/remark/semantic.ts) uses the same
 reviewed manifest and limits. In validation mode it leaves the tree alone.
-In MDX mode it prepares literal \`artifactJson\` attributes and replaces the
+In MDX mode it prepares literal `artifactJson` attributes and replaces the
 fences only after every block passes. It does not register a component.
 This path is for source tests until the player accepts schema 3.
 

@@ -54,7 +54,7 @@ test("check buffers all successes across Markdown and MDX until the last fence p
 		assert.equal(capture(root, ...materialize).status, 0);
 		const unreviewed = capture(root, ...check);
 		assert.equal(unreviewed.out, "");
-		assert.match(unreviewed.err, /THL_UNREVIEWED/);
+		assert.match(unreviewed.err, /THL_UNREVIEWED: review\.json: \/entries\/0\/review/);
 		const review = JSON.parse(readFileSync(join(root, "review.json"), "utf8"));
 		assert.equal(review.entries[0].review, "unreviewed");
 		review.entries[0].review = "reviewed";
@@ -153,9 +153,14 @@ test("the CLI and Remark resolve the same nested code nodes against the trusted 
 		assert.deepEqual(tree.children.at(-1)!.attributes, nested.attributes);
 		save("model.json", JSON.stringify({ ...envelope, artifactSha256: "0".repeat(64) }));
 		const rejected = parse();
-		const original = structuredClone(rejected);
+		// Parse again so the baseline keeps the parser's ESTree node prototypes.
+		const original = parse();
+		const before = rejected.children.find(node => node.name === "Lesson")!.children![0];
+		const last = rejected.children.at(-1);
 		assert.throws(() => transform(rejected, file), /THL_DIGEST.*thl #0.*artifactSha256/);
 		assert.deepEqual(rejected, original);
+		assert.equal(rejected.children.find(node => node.name === "Lesson")!.children![0], before);
+		assert.equal(rejected.children.at(-1), last);
 		const cli = capture(root, ...check);
 		assert.equal(cli.out, "");
 		assert.match(cli.err, /THL_DIGEST.*thl #0.*artifactSha256/);

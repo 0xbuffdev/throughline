@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "vitest";
+import { DocumentAuthoringBudget } from "../host/limits";
 import { EXAMPLES } from "../reference/semantic/index";
 import { known, list, seed } from "../reference/semantic/facts";
 import { AuthoringError, parseManifest, resolveThlBody, type Host } from "../v3/authoring";
@@ -149,4 +150,16 @@ test("an embedded artifact keeps its own depth limit regardless of wrapper key o
 	const deeper = { ...model, initialState: [seed("stack", list(value)), ...model.initialState.slice(1)] };
 	assert.throws(() => compileDocument(bytes(deeper)), semantic("limit"));
 	assert.throws(() => compileDocument(bytes({ ...first, artifact: deeper })), semantic("limit"));
+});
+
+test("a loader cannot alter the aggregate accounting through a shadow byteLength", () => {
+	const data = bytes(envelope);
+	const budget = new DocumentAuthoringBudget();
+	budget.documentBytes(32 * 1024 * 1024 - data.byteLength);
+	let reads = 0;
+	Object.defineProperty(data, "byteLength", { get() { reads++; return 0; } });
+	const source = host({ loadDocument: () => data });
+	assert.equal(resolveThlBody(body, source, budget).documentSha256, documentSha256);
+	assert.throws(() => resolveThlBody(body, source, budget), /THL_LIMIT/);
+	assert.equal(reads, 0);
 });

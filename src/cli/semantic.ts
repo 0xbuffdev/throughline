@@ -90,7 +90,8 @@ export function runSemanticCli(argv: readonly string[], io: CliIO = defaultIO): 
 		keysOnly(args, ["root", "manifest"]);
 		if (args.positionals.length !== 1) usage("check expects one Markdown file or directory");
 		const paths = root.walkMarkdown(args.positionals[0]);
-		const host = args.options.manifest === undefined ? undefined : root.reviewedHost(args.options.manifest);
+		if (args.options.manifest !== undefined) location = artifactRelativePath(args.options.manifest);
+		const host = location ? root.reviewedHost(location) : undefined;
 		// Stage compact coordinates only. A failed document cannot leave
 		// partial successes or serialized model data in the output stream.
 		const reports: Uint32Array[] = [];
