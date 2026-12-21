@@ -59,10 +59,10 @@ export class SemanticRoot extends TrustedContentRoot {
 		if (manifestPath === document || manifestPath === documentPath || document === documentPath)
 			throw new TrustedFileError("THL_PATH", "source, envelope and manifest must have distinct paths");
 		// An inline or malformed JSON fence cannot trigger any sidecar reads.
-		parseIntentBlock(body);
+		const intent = parseIntentBlock(body);
 		const compiled = this.wire(documentPath, false, bytes => compileDocument(bytes, true));
 		const prior = this.exists(manifestPath) ? this.wire(manifestPath, true, editableEntries) : [];
-		const next = draftManifest(prior, document, ordinal, body, documentPath, compiled);
+		const next = draftManifest(prior, document, ordinal, intent, documentPath, compiled);
 		this.writeManifest(manifestPath, next);
 	}
 }

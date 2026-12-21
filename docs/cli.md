@@ -194,6 +194,12 @@ Each input file is limited to 4 MiB. Within one Markdown document, the
 combined resolved input and the combined canonical output each have a
 32 MiB limit. Repeated references count each time.
 
+The internal [Remark adapter](../src/remark/semantic.ts) uses the same
+reviewed manifest and limits. In validation mode it leaves the tree alone.
+In MDX mode it prepares literal \`artifactJson\` attributes and replaces the
+fences only after every block passes. It does not register a component.
+This path is for source tests until the player accepts schema 3.
+
 ## Release boundaries
 
 The CLI/Node host source does not publish a package or authorize

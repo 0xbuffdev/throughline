@@ -1,9 +1,9 @@
-import { artifactRelativePath, parseIntentBlock } from "../host/authoring";
+import { artifactRelativePath, type IntentBlock } from "../host/authoring";
 import type { DocumentAuthoringBudget } from "../host/limits";
 import { sha256Text } from "../sha256";
 import { MAX_BYTES } from "./budget";
 import { compileDocument } from "./compiler";
-import { decode, escapeKey } from "./decode";
+import { decode, escapeKey, wireByteLength } from "./decode";
 import { reject } from "./issue";
 import type { Digest } from "./model";
 
@@ -124,13 +124,12 @@ export function editableEntries(bytes: Uint8Array) {
 
 /** Replacing one binding preserves other reviews and resets the selected review. */
 export function draftManifest(
-	prior: readonly EditableEntry[], document: string, position: number, body: string,
+	prior: readonly EditableEntry[], document: string, position: number, intent: IntentBlock,
 	documentPath: string, compiled: ReturnType<typeof compileDocument>,
 ): string {
-	const intent = parseIntentBlock(body).body;
 	const entry: EditableEntry = {
 		document: relativePath(document, "/document"), ordinal: ordinal(position, "/ordinal"),
-		intentSha256: sha256Text(intent), documentPath: relativePath(documentPath, "/documentPath"),
+		intentSha256: sha256Text(intent.body), documentPath: relativePath(documentPath, "/documentPath"),
 		documentSha256: compiled.documentSha256, artifactSha256: compiled.trace.sha256, review: "unreviewed",
 	};
 	const entries = prior.filter(e => e.document !== document || e.ordinal !== position);
@@ -164,7 +163,7 @@ function resolveBody(body: string, host?: Host, budget?: DocumentAuthoringBudget
 	if (!start) fail("THL_EMPTY");
 	if (start.startsWith("{")) {
 		const bytes = new TextEncoder().encode(body);
-		budget?.documentBytes(bytes.byteLength);
+		budget?.documentBytes(wireByteLength(bytes));
 		return compileDocument(bytes);
 	}
 	const intent = body.replace(/\r\n?/g, "\n");
@@ -185,7 +184,7 @@ function resolveBody(body: string, host?: Host, budget?: DocumentAuthoringBudget
 	} catch {
 		fail("THL_LOADER");
 	}
-	budget?.documentBytes(bytes.byteLength);
+	budget?.documentBytes(wireByteLength(bytes));
 	const resolved = compileDocument(bytes, true);
 	if (resolved.trace.sha256 !== entry.artifactSha256) fail("THL_DIGEST", path + "/artifactSha256");
 	if (resolved.documentSha256 !== entry.documentSha256) fail("THL_DIGEST", path + "/documentSha256");

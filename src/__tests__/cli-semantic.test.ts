@@ -4,6 +4,11 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "vitest";
+import { unified } from "unified";
+import remarkMdx from "remark-mdx";
+import remarkParse from "remark-parse";
+import { SemanticRoot } from "../node/semantic";
+import { remarkSemantic } from "../remark/semantic";
 import { runSemanticCli } from "../cli/semantic";
 import { EXAMPLES } from "../reference/semantic/index";
 
@@ -128,3 +133,31 @@ test("the private CLI runs under Node from an unrelated working directory", () =
 		assert.match(result.stdout, /3 thl block/);
 	});
 }, 120_000);
+
+test("the CLI and Remark resolve the same nested code nodes against the trusted filesystem", () => {
+	fixture((root, save) => {
+		assert.equal(capture(root, ...materialize).status, 0);
+		const review = JSON.parse(readFileSync(join(root, "review.json"), "utf8"));
+		review.entries[0].review = "reviewed";
+		save("review.json", JSON.stringify(review));
+		const host = new SemanticRoot(root).reviewedHost("review.json");
+		const file = { path: join(root, document), fail(reason: string): never { throw new Error(reason); } };
+		const transform = remarkSemantic({ ...host, mode: "mdx" });
+		const parse = () => unified().use(remarkParse).use(remarkMdx)
+			.parse(readFileSync(file.path, "utf8")) as Parameters<typeof transform>[0];
+		const tree = parse();
+		transform(tree, file);
+		const nested = tree.children.find(node => node.name === "Lesson")!.children![0];
+		assert.equal(nested.type, "mdxJsxFlowElement");
+		assert.equal(nested.attributes![0].value, JSON.stringify(artifact));
+		assert.deepEqual(tree.children.at(-1)!.attributes, nested.attributes);
+		save("model.json", JSON.stringify({ ...envelope, artifactSha256: "0".repeat(64) }));
+		const rejected = parse();
+		const original = structuredClone(rejected);
+		assert.throws(() => transform(rejected, file), /THL_DIGEST.*thl #0.*artifactSha256/);
+		assert.deepEqual(rejected, original);
+		const cli = capture(root, ...check);
+		assert.equal(cli.out, "");
+		assert.match(cli.err, /THL_DIGEST.*thl #0.*artifactSha256/);
+	});
+});

@@ -4,6 +4,7 @@ import { TrustedFileError } from "../node/files";
 import { markdownFormat, scanMarkdownFences, type MarkdownFence } from "../node/markdown";
 import { SemanticRoot, WireFileError } from "../node/semantic";
 import { AuthoringError, resolveThlBody } from "../v3/authoring";
+import { category, describeIssue } from "../v3/diagnostic";
 import { SemanticError } from "../v3/issue";
 import {
 	argumentsOf, defaultIO, flag, keysOnly, ThroughlineCliError, usage, type Arguments, type CliIO,
@@ -17,28 +18,12 @@ const HELP = [
 	"Use root-relative POSIX paths. Materialization requires an envelope and always resets review.",
 ].join("\n");
 
-function category(code: string) {
-	switch (code) {
-		case "syntax": return "THL_ARTIFACT_SYNTAX";
-		case "version": return "THL_ARTIFACT_VERSION";
-		case "limit": return "THL_ARTIFACT_LIMIT";
-		case "reference": return "THL_ARTIFACT_REFERENCE";
-		case "conflict": return "THL_ARTIFACT_CONFLICT";
-		case "hash": return "THL_DIGEST";
-		case "unsupported": return "THL_UNSUPPORTED_DOCUMENT";
-		case "shape": case "unsafe": case "duplicate": return "THL_ARTIFACT_SHAPE";
-		default: return "THL_ARTIFACT_COMPILATION";
-	}
-}
-
 function diagnostic(error: unknown, location = ""): string {
 	const where = location ? location + ": " : "";
 	if (error instanceof SemanticError) {
-		const { code, pointer, start, end } = error.issue;
 		const file = error instanceof WireFileError ? error.file + error.point + ": " : "";
-		const label = error instanceof WireFileError && error.manifest ? "THL_MANIFEST" : category(code);
-		const span = start === undefined ? "" : " UTF-16 [" + start + "," + end + ")";
-		return label + ": " + where + file + code + " at " + JSON.stringify(pointer.slice(0, 1024)) + span;
+		const label = error instanceof WireFileError && error.manifest ? "THL_MANIFEST" : category(error.issue.code);
+		return label + ": " + where + file + describeIssue(error.issue);
 	}
 	if (error instanceof AuthoringError) return error.code + ": " + where + (error.pointer || "invalid binding");
 	if (error instanceof ThroughlineCliError || error instanceof TrustedFileError ||

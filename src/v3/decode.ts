@@ -11,14 +11,18 @@ export const unsafe = (key: string) =>
 	key === "constructor" || key === "prototype" || key === "__proto__";
 export const escapeKey = (key: string) => key.replaceAll("~", "~0").replaceAll("/", "~1");
 
+export function wireByteLength(bytes: Uint8Array): number {
+	if (!ArrayBuffer.isView(bytes) || tag.call(bytes) !== "Uint8Array") reject("unsafe", "");
+	return byteLength.call(bytes);
+}
+
 /** SC-01 needs original number lexemes, decoded key uniqueness and UTF-16 spans.
  * Only byte input crosses this boundary. No getters, revivers or builder callbacks.
  */
 export function decode<T>(
 	bytes: Uint8Array, consume: (root: unknown, canonical: string) => T, mode: "artifact" | "document" = "artifact",
 ): T {
-	if (!ArrayBuffer.isView(bytes) || tag.call(bytes) !== "Uint8Array") reject("unsafe", "");
-	if (byteLength.call(bytes) > MAX_BYTES) reject("limit", "");
+	if (wireByteLength(bytes) > MAX_BYTES) reject("limit", "");
 	let text: string;
 	try {
 		// Keep a BOM in the input so it fails the JSON grammar.
