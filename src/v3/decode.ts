@@ -14,7 +14,9 @@ export const escapeKey = (key: string) => key.replaceAll("~", "~0").replaceAll("
 /** SC-01 needs original number lexemes, decoded key uniqueness and UTF-16 spans.
  * Only byte input crosses this boundary. No getters, revivers or builder callbacks.
  */
-export function decode<T>(bytes: Uint8Array, consume: (root: unknown, canonical: string) => T): T {
+export function decode<T>(
+	bytes: Uint8Array, consume: (root: unknown, canonical: string) => T, mode: "artifact" | "document" = "artifact",
+): T {
 	if (!ArrayBuffer.isView(bytes) || tag.call(bytes) !== "Uint8Array") reject("unsafe", "");
 	if (byteLength.call(bytes) > MAX_BYTES) reject("limit", "");
 	let text: string;
@@ -25,7 +27,10 @@ export function decode<T>(bytes: Uint8Array, consume: (root: unknown, canonical:
 		reject("syntax", "");
 	}
 	let cursor = 0;
+	// The existing authoring host caps a whole file at 4 MiB. Count the
+	// embedded artifact independently so wrapping cannot enlarge its budget.
 	let remaining = MAX_INPUT_UNITS;
+	const envelopeAllowance = 1_300_000 - MAX_INPUT_UNITS;
 	let canonicalBytes = 0;
 	const encoder = new TextEncoder();
 	// Most keys and IDs need no escaping and have one byte per code unit.
@@ -115,7 +120,17 @@ export function decode<T>(bytes: Uint8Array, consume: (root: unknown, canonical:
 						if (text[cursor] !== ":") failure(path);
 						cursor++;
 					}
-					Object.defineProperty(out, key, { value: read(path, depth + 1), enumerable: true });
+					let child: unknown;
+					if (mode === "document" && path === "/artifact") {
+						// Only a top-level artifact can claim the wrapper allowance.
+						// Reserve any surplus until the child has finished parsing.
+						remaining += envelopeAllowance;
+						const reserved = Math.max(0, remaining - MAX_INPUT_UNITS);
+						remaining -= reserved;
+						child = read(path, 1);
+						remaining += reserved;
+					} else child = read(path, depth + 1);
+					Object.defineProperty(out, key, { value: child, enumerable: true });
 					space();
 					if (text[cursor] === close) break;
 					if (text[cursor] !== ",") failure(pointer);
@@ -134,6 +149,8 @@ export function decode<T>(bytes: Uint8Array, consume: (root: unknown, canonical:
 	const root = read("", 1);
 	space();
 	if (cursor !== text.length) failure("");
+	if (mode === "document" && remaining < envelopeAllowance && root && typeof root === "object" &&
+		Object.hasOwn(root, "artifact") && !Object.hasOwn(root, "documentVersion")) failure("", 0, "limit");
 	const canonical = encodeJson(root);
 	try {
 		return consume(root, canonical);

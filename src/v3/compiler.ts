@@ -3,10 +3,10 @@ import { sha256Text } from "../sha256.js";
 import { encodeJson } from "../canonical-json.js";
 import { declarations, requireId } from "./declarations.js";
 import { builderBytes } from "./builder.js";
-import { decode } from "./decode.js";
+import { decode, escapeKey } from "./decode.js";
 import { evidenceIndex, page } from "./history.js";
 import { timeline } from "./timeline.js";
-import { reject } from "./issue.js";
+import { reject, SemanticError } from "./issue.js";
 import type {
 	Action, Artifact, Cell, FrameId, Id, Link, Occurrence, Operand, QueryCell,
 } from "./model.js";
@@ -33,6 +33,42 @@ function recorded(action: Action): Cell | undefined {
  * to this invocation, even when a later step or digest fails validation. */
 export function compileBytes(bytes: Uint8Array) {
 	return decode(bytes, (root, canonical) => replay(artifactShape(root), canonical));
+}
+
+/** Internal authoring boundary for bare artifacts and plan-free envelopes.
+ * A comparison or plan must wait for its own validator. Never drop a plan. */
+export function compileDocument(bytes: Uint8Array, requireEnvelope = false) {
+	return decode(bytes, (root, canonical) => {
+		if (!root || typeof root !== "object" || Array.isArray(root)) reject("shape", "");
+		if ("comparisonVersion" in root) reject("unsupported", "/comparisonVersion");
+		if (!("documentVersion" in root)) {
+			if (requireEnvelope) reject("version", "/documentVersion");
+			const trace = replay(artifactShape(root), canonical);
+			return Object.freeze({ trace, documentSha256: trace.sha256 });
+		}
+		if (!("artifact" in root)) {
+			if (root.documentVersion !== 2) reject("version", "/documentVersion");
+			reject("shape", "/artifact");
+		}
+		let trace: ReturnType<typeof replay>;
+		try {
+			trace = replay(artifactShape(root.artifact), encodeJson(root.artifact));
+		} catch (error) {
+			if (!(error instanceof SemanticError)) throw error;
+			throw new SemanticError({ ...error.issue, pointer: "/artifact" + error.issue.pointer });
+		}
+		if (root.documentVersion !== 2) reject("version", "/documentVersion");
+		const binding = "artifactSha256" in root ? root.artifactSha256 : undefined;
+		for (const key of [...new Set([...Object.keys(root), "artifactSha256"])].sort()) {
+			if (key === "artifactSha256") {
+				if (typeof binding !== "string" || !/^[a-f0-9]{64}$/.test(binding))
+					reject("shape", "/artifactSha256");
+			} else if (!["documentVersion", "artifact", "plan"].includes(key)) reject("shape", "/" + escapeKey(key));
+		}
+		if (binding !== trace.sha256) reject("hash", "/artifactSha256");
+		if ("plan" in root) reject("unsupported", "/plan");
+		return Object.freeze({ trace, documentSha256: sha256Text(canonical) });
+	}, "document");
 }
 
 /** Plain data from a trusted builder passes through the same version,
